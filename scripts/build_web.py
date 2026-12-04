@@ -43,6 +43,8 @@ WEB_PYTHON_FILES = (
     "game_rules.json",
     "tech_paths.py",
     "tech_paths.json",
+    "willpower_ideology.py",
+    "willpower_ideology.json",
     "tech_graph.json",
     "web_bridge.py",
 )

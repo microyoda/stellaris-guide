@@ -63,6 +63,7 @@ jobs:
             --add-data "stellaris_guide\game_rules.json;stellaris_guide" `
             --add-data "stellaris_guide\ui_menus.json;stellaris_guide" `
             --add-data "stellaris_guide\tech_paths.json;stellaris_guide" `
+            --add-data "stellaris_guide\willpower_ideology.json;stellaris_guide" `
             --add-data "stellaris_guide\tech_graph.json;stellaris_guide" `
             --distpath "dist\release-1.6.4" `
             --workpath "build\StellarisGuide-1.6.4" `
@@ -84,12 +85,12 @@ jobs:
 
           reader = CArchiveReader(str(exe))
           toc = set(reader.toc.keys())
-          for rel in ("stellaris_guide/guide_knowledge.json", "stellaris_guide/playbooks.json", "stellaris_guide/game_rules.json", "stellaris_guide/ui_menus.json", "stellaris_guide/tech_paths.json", "stellaris_guide/tech_graph.json", "static/app.js", "static/app.css"):
+          for rel in ("stellaris_guide/guide_knowledge.json", "stellaris_guide/playbooks.json", "stellaris_guide/game_rules.json", "stellaris_guide/ui_menus.json", "stellaris_guide/tech_paths.json", "stellaris_guide/willpower_ideology.json", "stellaris_guide/tech_graph.json", "static/app.js", "static/app.css", "static/ideology.js", "static/ideology.css"):
               assert rel in toc or rel.replace("/", "\\") in toc, f"Missing data: {rel}"
 
           pyz = reader.open_embedded_archive("PYZ.pyz")
           pyz_toc = set(pyz.toc.keys())
-          for mod in ("stellaris_guide.traditions_data", "stellaris_guide.guide_topics", "stellaris_guide.advice", "stellaris_guide.game_rules", "stellaris_guide.ui_menus", "stellaris_guide.tech_paths"):
+          for mod in ("stellaris_guide.traditions_data", "stellaris_guide.guide_topics", "stellaris_guide.advice", "stellaris_guide.game_rules", "stellaris_guide.ui_menus", "stellaris_guide.tech_paths", "stellaris_guide.willpower_ideology"):
               assert mod in pyz_toc, f"Missing module: {mod}"
 
           with zipfile.ZipFile(zip_path) as zf:

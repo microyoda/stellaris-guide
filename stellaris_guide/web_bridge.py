@@ -17,6 +17,7 @@ from .advice import answer_question, make_advice
 from .dlcs import DLC_CATALOG, active_dlcs, dlc_display_name, dlc_meta, dlc_status_list, normalize_dlc_id
 from .saves import VERDICT_ORDER, evaluate_colony, parse_save_bytes, pretty_tech
 from .tech_paths import evaluate_tech_plan, frontier_tier_gates
+from .willpower_ideology import evaluate_ideology
 
 APP_VERSION = "1.7.0-web"
 TECH_GRAPH_FILE = Path(__file__).with_name("tech_graph.json")
@@ -238,6 +239,7 @@ def public_snapshot(snapshot: dict | None, *, spoilers_active: bool = False) -> 
 def public_history_snapshot(snapshot: dict, *, spoilers_active: bool = False) -> dict:
     visible = public_snapshot(snapshot, spoilers_active=spoilers_active)
     visible.pop("campaign", None)
+    visible.pop("ideology_guide", None)
     technology = visible.get("technology")
     if isinstance(technology, dict):
         visible["technology"] = {k: v for k, v in technology.items()
@@ -532,8 +534,8 @@ def _demo_presets() -> dict[str, dict]:
             "description": "4.6 save showing Willpower Ideology Influence upkeep, 5th Council slot tech, Bio-Mauler fleet, and automatic 4.5 playbook recheck.",
             "tags": ["4.6.0", "Ideologies", "Bio-Ships"],
             "spotlights": [
+                {"label": "Plan Ideology & Galactic Halls (Ideology)", "view": "ideology"},
                 {"label": "Check 4.6 Tech Priorities (Tech)", "view": "tech"},
-                {"label": "Inspect Bio-Mauler Fleet (Ships)", "view": "ships"},
             ],
             "default_dlcs": ["Willpower", "Overlord", "BioGenesis"],
             "snapshot": {
@@ -586,6 +588,12 @@ def _demo_presets() -> dict[str, dict]:
                     {"id": 11, "name": "Dawn Covenant (Fanatic)", "type": "traditionalist", "approval": 88, "support": 64.0},
                     {"id": 12, "name": "Civic Concord", "type": "progressive", "approval": 72, "support": 36.0},
                 ],
+                "ideology": {
+                    "active": True, "name": "Dawn Covenant", "ethic": "spiritualist",
+                    "strength": 340.0, "strength_share": 58.0, "momentum": 14.2,
+                    "is_authority": True, "tenets": ["Sacred Counsel (Intensity I)"],
+                    "has_force_of_will": False, "is_absolute_ethic": False,
+                },
                 "planets": [
                     {
                         "id": 1, "planet_id": 11, "name": "Sanctuary", "system": "Aurelia", "class": "Gaia", "class_key": "pc_gaia",
@@ -598,10 +606,13 @@ def _demo_presets() -> dict[str, dict]:
                 ],
                 "technology": {
                     "researched_count": 48, "researched_status": "complete",
-                    "researched": {"tech_corvettes": 1, "tech_colonial_centralization": 1},
+                    "researched": {
+                        "tech_corvettes": 1, "tech_colonial_centralization": 1,
+                        "tech_cultural_envoys": 1, "tech_galactic_halls": 1,
+                    },
                     "branches": {
                         "physics": {"current": "Zero Point Power", "current_id": "tech_zero_point_power", "progress": 1900.0, "progress_known": True, "started": "2284.02.01", "alternatives": ["Hyper Shields"], "alternative_ids": ["tech_shields_4"], "recommendation": "Hyper Shields", "reason": "Compare its in-game effect with your current goal."},
-                        "society": {"current": "Galactic Administration", "current_id": "tech_galactic_administration", "progress": 1650.0, "progress_known": True, "started": "2284.05.01", "alternatives": ["Galactic Bureaucracy"], "alternative_ids": ["tech_galactic_bureaucracy"], "recommendation": "Galactic Administration", "reason": "In 4.6+, Galactic Administration is reported to unlock the 5th Council position; verify in game."},
+                        "society": {"current": "Galactic Administration", "current_id": "tech_galactic_administration", "progress": 1650.0, "progress_known": True, "started": "2284.05.01", "alternatives": ["Ideology Projection I", "Galactic Bureaucracy"], "alternative_ids": ["tech_ideology_projection_1", "tech_galactic_bureaucracy"], "recommendation": "Galactic Administration", "reason": "In 4.6+, Galactic Administration is reported to unlock the 5th Council position; verify in game."},
                         "engineering": {"current": "Stingers", "current_id": "tech_stingers", "progress": 2400.0, "progress_known": True, "started": "2283.11.01", "alternatives": ["Citadels"], "alternative_ids": ["tech_starbase_5"], "recommendation": "Citadels", "reason": "Compare its in-game effect with your current goal."},
                     },
                 },
@@ -756,6 +767,7 @@ def build_demo_state(preset_id: str = "une-452", *,
         snapshot["campaign"]["required_dlcs"] = labels
     snapshot["campaign"]["dlc_summary"] = active_dlcs(snapshot["campaign"]["required_dlcs"], version)
     snapshot.setdefault("technology", {})["overview"] = web_research_overview(snapshot)
+    snapshot["ideology_guide"] = evaluate_ideology(snapshot)
     planets = snapshot.get("planets", [])
     for planet in planets:
         planet["recommendation"] = evaluate_colony(planet, planets, snapshot)

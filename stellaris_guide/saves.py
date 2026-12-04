@@ -471,7 +471,7 @@ def parse_empire_profile(player: str, policies: dict[str, str],
     ideology_scalar = direct_scalar(player, "ideology", default=None)
     ideology_active = True if (
         ideology_has_body
-        or (ideology_scalar is not None and ideology_scalar.casefold() not in ("", "0", "none", "no", "null"))
+        or (ideology_scalar is not None and ideology_scalar.casefold() not in ("", "0", "4294967295", "none", "no", "null"))
     ) else None
     return {
         "authority": authority or None,
@@ -590,6 +590,81 @@ def parse_factions(game: str, player_id: int) -> list[dict]:
         })
     factions.sort(key=lambda item: (item["support"] if item["support"] is not None else -1, item["name"]), reverse=True)
     return factions[:12]
+
+
+def parse_ideology_state(game: str, player: str, player_id: int, profile: dict) -> dict:
+    """Defensively read player's own Willpower 4.6 ideology state when present in save."""
+    ideology_scalar = direct_scalar(player, "ideology", default=None)
+    active = bool(profile.get("ideology_active"))
+    state: dict = {
+        "active": active, "name": None, "ethic": None,
+        "strength": None, "strength_share": None, "momentum": None,
+        "is_authority": None, "tenets": [], "has_force_of_will": False,
+        "is_absolute_ethic": any("ethic_absolute_" in str(e).lower() for e in (profile.get("ethics") or [])),
+    }
+    if "ap_force_of_will" in {str(p).lower() for p in (profile.get("ascension_perks") or [])}:
+        state["has_force_of_will"] = True
+
+    entry = ""
+    try:
+        # Match direct country-level ideology={...} block first; ignore sentinel IDs 0 and 4294967295.
+        m_direct = re.search(r"(?m)^\t{2}ideology\s*=\s*\{", player)
+        if m_direct:
+            opening = player.find("{", m_direct.start(), m_direct.end())
+            candidate = player[opening:matching_brace(player, opening)]
+            if candidate.strip("{} \t\r\n"):
+                entry = candidate
+        if not entry and ideology_scalar and str(ideology_scalar).isdigit() and str(ideology_scalar) not in ("0", "4294967295"):
+            target_id = int(ideology_scalar)
+            for sec_name in ("ideologies", "ideology"):
+                section = block(game, sec_name, top_level=True)
+                if not section:
+                    continue
+                for iid, rec in indexed_entries(section, 1):
+                    if iid == target_id:
+                        entry = rec
+                        break
+                if entry:
+                    break
+    except ValueError:
+        return state
+    if not entry:
+        return state
+
+    state["active"] = True
+    raw_name = parse_name(entry, "")
+    if raw_name:
+        state["name"] = raw_name[:MAX_LABEL_LENGTH]
+    eth_raw = _top_level_scalar(entry, "ethic") or _top_level_scalar(entry, "ethics")
+    if eth_raw:
+        state["ethic"] = eth_raw[:64]
+    for src_key, dst_key in (("strength", "strength"), ("ideological_strength", "strength"),
+                             ("strength_share", "strength_share"), ("share", "strength_share"),
+                             ("momentum", "momentum")):
+        if state[dst_key] is not None:
+            continue
+        raw_num = _top_level_scalar(entry, src_key)
+        if raw_num is not None:
+            val = _safe_float(raw_num, default=float("nan"))
+            if math.isfinite(val):
+                if dst_key == "strength_share":
+                    scaled = val * 100 if (0.0 < val < 1.0 or (val == 1.0 and "." in str(raw_num))) else val
+                    state[dst_key] = round(min(100.0, max(0.0, scaled)), 1)
+                elif dst_key == "strength":
+                    state[dst_key] = round(max(0.0, val), 1)
+                else:
+                    state[dst_key] = round(val, 1)
+    auth_raw = _top_level_scalar(entry, "authority") or _top_level_scalar(entry, "leader") or _top_level_scalar(entry, "owner")
+    if auth_raw is not None and str(auth_raw).isdigit():
+        state["is_authority"] = int(auth_raw) == player_id
+    try:
+        tenets_block = block(entry, "tenets")
+    except ValueError:
+        tenets_block = ""
+    if tenets_block:
+        tokens = re.findall(r'"([A-Za-z0-9_ -]{2,80})"', tenets_block)
+        state["tenets"] = [display_token(t, "tenet_") for t in tokens[:4]]
+    return state
 
 
 def _empire_bottlenecks(empire_net: dict, profile: dict,
@@ -1677,12 +1752,15 @@ def _parse_save_texts(meta: str, game: str, *, path: Path | None, filename: str,
         },
         "contacts": contacts, "policies": policies, "flag": parse_flag(player),
         "factions": [] if profile.get("is_gestalt") else parse_factions(game, player_id),
+        "ideology": parse_ideology_state(game, player, player_id, profile),
     }
     snapshot["technology"] = parse_technology(
         player, {"net": net, "military": military, "profile": profile, "version": version},
         game_dir if include_details else "",
     )
     if include_details:
+        from .willpower_ideology import evaluate_ideology
+        snapshot["ideology_guide"] = evaluate_ideology(snapshot, game_dir=game_dir)
         snapshot["planets"] = parse_planets(
             game, player, net, profile=profile, snapshot=snapshot, game_dir=game_dir,
         )

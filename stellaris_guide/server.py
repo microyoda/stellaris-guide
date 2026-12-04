@@ -109,6 +109,7 @@ def public_history_snapshot(snapshot: dict) -> dict:
     """Preserve existing history fields without repeating new campaign details."""
     visible = public_snapshot(snapshot)
     visible.pop("campaign", None)
+    visible.pop("ideology_guide", None)
     technology = visible.get("technology")
     if isinstance(technology, dict):
         visible["technology"] = {key: value for key, value in technology.items()
@@ -878,7 +879,7 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == "/api/ask":
                 question = str(body.get("question", "")).strip()[:1000]
                 context = str(body.get("context", "main"))
-                if context not in ("main", "planets", "empires", "tech", "ships"):
+                if context not in ("main", "planets", "ideology", "empires", "tech", "ships"):
                     context = "main"
                 if not question:
                     raise ValueError("Type a question first")

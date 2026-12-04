@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "version": "4.6.0",
+  "dlc_id": "willpower",
+  "source_note": "Declarative Stellaris: Willpower (4.6 Corona Borealis) Ideology catalog: 8 Ethics + Gestalt, Strength milestones (0-1000), Tenet drafting guidance, Galactic Hall Chambers, and Force of Will / Absolute Ethic checklists. Partially updatable.",
+  "thresholds": [
+    {"id": "found", "strength": 0, "title": "Found Ideology", "short": "100 Inf + 1,000 Unity after 1st Contact"},
+    {"id": "tier_1", "strength": 250, "title": "Tenet I & Halls", "short": "Galactic Halls tech + Paragon unlock"},
+    {"id": "tier_2", "strength": 500, "title": "Tenet II & Proj I", "short": "Ideology Projection I + 2nd Chamber"},
+    {"id": "tier_3", "strength": 750, "title": "Absolute Ethic", "short": "Tenet III + >75% share faction embrace"},
+    {"id": "tier_4", "strength": 1000, "title": "Galactic Mandate", "short": "Tenet IV + Force of Will victory"}
+  ],
+  "tenet_slots": [
+    {"intensity": 1, "strength": 250, "swap_cost": "100 Influence (10y CD)"},
+    {"intensity": 2, "strength": 500, "swap_cost": "200 Influence (10y CD)"},
+    {"intensity": 3, "strength": 750, "swap_cost": "250 Influence (10y CD)"},
+    {"intensity": 4, "strength": 1000, "swap_cost": "Galactic Mandate · 300 Influence"}
+  ],
+  "chambers": [
+    {"id": "culture", "name": "Chamber of Culture / Faith", "ethic": "spiritualist", "effect": "+Unity & spiritual job output"},
+    {"id": "information", "name": "Chamber of Information", "ethic": "materialist", "effect": "+Research & specialist efficiency"},
+    {"id": "defense", "name": "Chamber of Defense", "ethic": "militarist", "effect": "+Alloys & lower soldier upkeep"},
+    {"id": "harmony", "name": "Chamber of Harmony", "ethic": "pacifist", "effect": "-Colony Empire Size & +Stability"},
+    {"id": "welfare", "name": "Chamber of Welfare", "ethic": "egalitarian", "effect": "+Trade & pop political power"},
+    {"id": "authority", "name": "Chamber of Authority", "ethic": "authoritarian", "effect": "+Elite efficiency & Enforcer Unity"},
+    {"id": "fellowship", "name": "Chamber of Fellowship", "ethic": "xenophile", "effect": "-Pop upkeep & +Trade from jobs"},
+    {"id": "propagation", "name": "Chamber of Purity / Growth", "ethic": "xenophobe", "effect": "+Pop growth & assembly speed"},
+    {"id": "commerce", "name": "Chamber of Commerce", "ethic": "universal", "effect": "Universal · +Trade & economic output"},
+    {"id": "gestalt", "name": "Chamber of Directives", "ethic": "gestalt", "effect": "Gestalt · +Drone output & assembly"}
+  ],
+  "ethics": [
+    {
+      "id": "spiritualist",
+      "label": "Spiritualist",
+      "term": "Religion",
+      "opposes": "materialist",
+      "civic_synergy": "Path of the Self · Psionic / Shroud",
+      "recommended_chambers": ["culture", "welfare", "harmony"],
+      "tenets": [
+        {"name": "Sacred Counsel", "tier": "A", "note": "High-impact Spiritualist tenet; prioritize Unity, Temple job output, and Governing Ethics Attraction."},
+        {"name": "Faith & Shroud Synergy", "tier": "A", "note": "Draft tenets boosting Priest Unity, Temple efficiency, and ideological conversion pressure."}
+      ],
+      "colony_tip": "Orbit a high-Unity Temple world to multiply Priest output and generate strong early Ideological Reach.",
+      "border_tip": "Relocate to a border chokepoint (10y CD) with Starbase Ideological Beacons to seed Fanatic Spiritualist factions in neighbors.",
+      "fow_note": "Eligible for Force of Will (soft-power conversion & Shroud synergy).",
+      "absolute_payoff": "Absolute Spiritualist: supercharged Temple/Unity output + Spiritualist Paragon + unmatched religious fervor."
+    },
+    {
+      "id": "materialist",
+      "label": "Materialist",
+      "term": "Ideology",
+      "opposes": "spiritualist",
+      "civic_synergy": "Megacity Architects · Academic Privilege · Synth/Cyber",
+      "recommended_chambers": ["information", "welfare", "commerce"],
+      "tenets": [
+        {"name": "Open Sourcing", "tier": "S", "note": "Top S-tier Materialist tenet — accelerates research output and cross-empire scientific reach."},
+        {"name": "Techno-Synergy", "tier": "A", "note": "Strong A-tier pick pairing specialist efficiency with Cybernetic / Synthetic progression."}
+      ],
+      "colony_tip": "Orbit your primary Tech-World or Capital to supercharge Researcher output and Specialist efficiency.",
+      "border_tip": "Relocate near rival borders once Ideology Projection I unlocks; pair with Research Agreements and Cultural Envoys.",
+      "fow_note": "Eligible for Force of Will (tech-driven ideological supremacy).",
+      "absolute_payoff": "Absolute Materialist: peak scientific efficiency + Materialist Paragon + rapid Projection I/II research."
+    },
+    {
+      "id": "militarist",
+      "label": "Militarist",
+      "term": "Ideology",
+      "opposes": "pacifist",
+      "civic_synergy": "Warmongers · Supremacy · Liberation Wars",
+      "recommended_chambers": ["defense", "authority", "propagation"],
+      "tenets": [
+        {"name": "Chain of Command", "tier": "A", "note": "Premier Militarist A-tier tenet boosting military discipline, leadership, and martial readiness."},
+        {"name": "Crusade & Alloy Scaling", "tier": "A", "note": "Watch for tenets boosting Metallurgist alloy output, Naval Capacity, and Ideological War momentum."}
+      ],
+      "colony_tip": "Orbit your primary Forge World to boost Metallurgist alloys and lower Soldier upkeep while building fleets.",
+      "border_tip": "Move Hall to the hostile frontier before declaring Ideology Wars to weaken enemy stability and spark revolts.",
+      "fow_note": "Verify 4.6 patch Force of Will tooltip in game: Militarist has ethic-specific restrictions compared to diplomatic ethics.",
+      "absolute_payoff": "Absolute Militarist: supercharged offensive doctrines + Militarist Paragon + relentless Ideological Crusades."
+    },
+    {
+      "id": "pacifist",
+      "label": "Pacifist",
+      "term": "Ideology",
+      "opposes": "militarist",
+      "civic_synergy": "Social Concord · Tall Stability · Sow Peace",
+      "recommended_chambers": ["harmony", "welfare", "commerce"],
+      "tenets": [
+        {"name": "Moral Pacifism", "tier": "S", "note": "S-tier Pacifist anchor — stabilizes colonies, curbs Empire Size, and sustains high positive Momentum."},
+        {"name": "Amenities & Diplomatic Reach", "tier": "A", "note": "Prioritize tenets raising Amenities, Happiness, and peaceful border conversion speed."}
+      ],
+      "colony_tip": "Orbit your largest populated core world to cut Empire Size from colonies and maximize Amenity-driven Reach.",
+      "border_tip": "Station on peaceful frontiers with Ideological Beacons + Sow Peace espionage to convert empires without war.",
+      "fow_note": "Prime Force of Will candidate — purest non-conquest soft-power victory path.",
+      "absolute_payoff": "Absolute Pacifist: peak stability & low Empire Size + Pacifist Paragon + effortless Doctrinal Proxies."
+    },
+    {
+      "id": "egalitarian",
+      "label": "Egalitarian",
+      "term": "Ideology",
+      "opposes": "authoritarian",
+      "civic_synergy": "Beacon of Liberty · Shared Burdens · Parliamentary System",
+      "recommended_chambers": ["welfare", "culture", "fellowship"],
+      "tenets": [
+        {"name": "Personal Accountability", "tier": "S", "note": "S-tier Egalitarian standout for specialist output and disciplined democratic efficiency."},
+        {"name": "Autonomy / Expanding the Dialectic", "tier": "A", "note": "A-tier picks (Expanding the Dialectic pairs especially well with Shared Burdens / Worker Cooperative)."}
+      ],
+      "colony_tip": "Orbit high-population Specialist hubs to amplify Pop Political Power, Trade Value, and Faction Unity.",
+      "border_tip": "Project into Authoritarian neighbors to radicalize workers and spark Democratic Revolts.",
+      "fow_note": "Eligible for Force of Will (ideological democratization of the galaxy).",
+      "absolute_payoff": "Absolute Egalitarian: maximum pop political power & faction output + Egalitarian Paragon."
+    },
+    {
+      "id": "authoritarian",
+      "label": "Authoritarian",
+      "term": "Ideology",
+      "opposes": "egalitarian",
+      "civic_synergy": "Centralized Order · High Influence Rerolls",
+      "recommended_chambers": ["authority", "defense", "commerce"],
+      "tenets": [
+        {"name": "Juvenile Employment", "tier": "A", "note": "A-tier Authoritarian economic accelerator paired with strict hierarchy and worker output."},
+        {"name": "Centralized Authority & Influence", "tier": "A", "note": "Prioritize tenets boosting Influence (fuels 100-Inf Tenet rerolls) and Enforcer Unity."}
+      ],
+      "colony_tip": "Orbit your Capital to boost Elite efficiency & Enforcer Unity while preventing domestic radicalization.",
+      "border_tip": "Push outward once internal stability is locked at 70%+ so foreign counter-reach cannot flip your worlds.",
+      "fow_note": "Verify in-game 4.6 patch tooltip: Authoritarian Force of Will access was expanded in 4.6 updates.",
+      "absolute_payoff": "Absolute Authoritarian: supreme stratified control + Authoritarian Paragon + unshakable internal order."
+    },
+    {
+      "id": "xenophile",
+      "label": "Xenophile",
+      "term": "Ideology",
+      "opposes": "xenophobe",
+      "civic_synergy": "Open Stars Sovereignty · MegaCorp · Federations",
+      "recommended_chambers": ["fellowship", "commerce", "welfare"],
+      "tenets": [
+        {"name": "Integration", "tier": "A", "note": "A-tier Xenophile cornerstone accelerating cosmopolitan Trade, multi-species output, and Reach."},
+        {"name": "Trade & Envoy Projection", "tier": "A", "note": "Draft tenets boosting Trade Value and Cultural Envoys to flood open borders with your Ideology."}
+      ],
+      "colony_tip": "Orbit your Trade Capital to lower pop upkeep and multiply Trade-driven Ideological Reach.",
+      "border_tip": "Combine Border Galactic Hall + Open Borders + Commercial Pacts + Cultural Envoys for fastest galactic spread.",
+      "fow_note": "Top-tier Force of Will candidate — Trade + Diplomacy + Cultural Envoys scale Strength rapidly.",
+      "absolute_payoff": "Absolute Xenophile: galactic diplomatic hegemony + Xenophile Paragon + sweeping soft-power conversion."
+    },
+    {
+      "id": "xenophobe",
+      "label": "Xenophobe",
+      "term": "Ideology",
+      "opposes": "xenophile",
+      "civic_synergy": "Purity & Isolation · Fast Domestic Pop Growth",
+      "recommended_chambers": ["propagation", "defense", "authority"],
+      "tenets": [
+        {"name": "Homogeneity", "tier": "A", "note": "A-tier Xenophobe anchor strengthening domestic unity, purity, and resistance to foreign influence."},
+        {"name": "Pop Growth & Border Fortress", "tier": "A", "note": "Prioritize pop growth/assembly tenets so domestic population volume drives your Ideological Strength."}
+      ],
+      "colony_tip": "Orbit core breeding/assembly worlds to maximize Pop Growth and build Strength from within.",
+      "border_tip": "Use Border Hall defensively to push back foreign ideological bleed and protect chokepoints.",
+      "fow_note": "Verify 4.6 patch Force of Will tooltip in game: Xenophobe faces restrictions — focus on Absolute Ethic & dominance.",
+      "absolute_payoff": "Absolute Xenophobe: unmatched pop growth & ideological immunity + Xenophobe Paragon."
+    },
+    {
+      "id": "gestalt",
+      "label": "Gestalt (Instinct / Directive)",
+      "term": "Instinct / Directive",
+      "opposes": null,
+      "civic_synergy": "Hive Mind Instinct · Machine Intelligence Directive",
+      "recommended_chambers": ["gestalt", "commerce", "defense"],
+      "tenets": [
+        {"name": "Gestalt Drone Efficiency", "tier": "A", "note": "No political factions — draft Instinct (Hive) or Directive (Machine) tenets boosting drone output & assembly."},
+        {"name": "Deviancy & Reach Control", "tier": "A", "note": "Keep Deviancy below 30% and scale Unity + Amenities so your Instinct/Directive projects cleanly."}
+      ],
+      "colony_tip": "Orbit your Central Nexus / Hive Capital with Chamber of Directives for peak drone assembly & output.",
+      "border_tip": "Relocate Hall to border systems with Starbase Ideological Beacons to press your Gestalt signal outward.",
+      "fow_note": "Check in-game Gestalt Force of Will rules; Gestalt Halls feature unique Hive & Machine architectures.",
+      "absolute_payoff": "Gestalt Peak: maximum Instinct/Directive strength, unique Gestalt Galactic Hall bonuses, and drone supremacy."
+    }
+  ]
+}

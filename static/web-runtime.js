@@ -862,9 +862,12 @@
     }
     const activePreset = demoBundle.presets.find(p => p.id === activeId);
     if (spotWrap && activePreset) {
-      const jumps = (activePreset.spotlights || []).map(item =>
-        `<button type="button" class="spotlight-btn" data-spotlight-view="${esc(item.view)}">${esc(item.label)} →</button>`
-      ).join('');
+      const ideoEnabled = Boolean(currentState?.snapshot?.ideology_guide?.enabled);
+      const jumps = (activePreset.spotlights || [])
+        .filter(item => item.view !== 'ideology' || ideoEnabled)
+        .map(item =>
+          `<button type="button" class="spotlight-btn" data-spotlight-view="${esc(item.view)}">${esc(item.label)} →</button>`
+        ).join('');
       spotWrap.innerHTML = `<span class="spotlight-copy"><strong>Try in this demo:</strong> ${esc(activePreset.description || '')}</span><div class="spotlight-actions">${jumps}</div>`;
       spotWrap.querySelectorAll('[data-spotlight-view]').forEach(btn => {
         btn.addEventListener('click', () => {

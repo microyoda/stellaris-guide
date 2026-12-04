@@ -1,0 +1,81 @@
+/* Stellaris: Willpower DLC Ideology Guide & Galactic Hall Builder (matches Stellaris Guide dark space-navy UI). */
+.tab.willpower[hidden]{display:none!important}
+.tab.willpower b{background:#261f47;color:#c9c2ff;border:1px solid #4b3f85}
+.tab.willpower.active{background:#171d36;border-color:#544799}
+.tab.willpower.active>span{color:var(--violet)}
+.tab.willpower.active:before{background:var(--violet)}
+
+.ideology-strip{display:grid;gap:10px;padding:12px 15px;margin-bottom:14px;border:1px solid var(--line);border-left:3px solid var(--violet);border-radius:11px;background:var(--surface);box-shadow:var(--shadow)}
+.ideology-strip-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.ideology-strip-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.ethic-pill{border:1px solid var(--line);background:#091624;color:var(--muted);border-radius:999px;padding:4px 10px;font-size:10.5px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.ethic-pill:hover{border-color:#5d4fb0;color:var(--text)}
+.ethic-pill.active{background:#211c40;border-color:var(--violet);color:#ebe8ff;font-weight:600}
+.ethic-pill .auto-dot{width:6px;height:6px;border-radius:50%;background:var(--teal);display:inline-block}
+
+.ideology-panel{margin-bottom:14px}
+.ideology-panel .tag.violet{border-color:#514594;background:#1a1732;color:#d0c9ff}
+.strength-bar-wrap{margin:8px 0 14px}
+.strength-bar-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:11px;margin-bottom:6px;color:#b8d0e0}
+.strength-bar-head strong{color:#ebe8ff}
+.strength-track{height:8px;border-radius:999px;background:#172b3e;overflow:hidden;border:1px solid #253f57}
+.strength-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--violet));border-radius:999px}
+
+.ideology-stage-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ideology-stage-card{border:1px solid #223b50;border-radius:9px;background:#091725;padding:9px 10px;display:grid;gap:4px;align-content:start}
+.ideology-stage-card.done{border-color:#286862;background:#0b2327}
+.ideology-stage-card.current{border-color:var(--violet);background:#171a33;box-shadow:0 0 14px rgba(156,145,255,.16)}
+.ideology-stage-top{display:flex;justify-content:space-between;align-items:center;font-size:9px;color:#8ba6bc;font-weight:700;text-transform:uppercase}
+.ideology-stage-card strong{font-size:11.5px;line-height:1.25}
+.ideology-stage-card small{font-size:10px;color:#93abc0;line-height:1.3}
+.stage-badge{font-size:8px;padding:2px 5px;border-radius:999px;font-weight:700;text-transform:uppercase}
+.stage-badge.done{background:#123834;color:#7ef0d6;border:1px solid #296b61}
+.stage-badge.now{background:#251e4a;color:#d6d0ff;border:1px solid #594aa8}
+.stage-badge.lock{background:#142536;color:#8ca5b8;border:1px solid #284156}
+
+.ideology-next-box{margin-top:12px;border-color:#493f82;background:#121a30}
+.ideology-next-box .ui-path-line{border-left-color:var(--violet)}
+.ideology-tech-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+
+.ideology-builder-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.tenet-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tenet-slot{border:1px solid #244057;border-radius:9px;background:#091725;padding:9px 10px}
+.tenet-slot.open{border-color:#4f438c;background:#141a30}
+.tenet-slot span{display:block;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+.tenet-slot strong{display:block;font-size:12px;margin:4px 0 2px}
+.tenet-slot small{display:block;font-size:10px;color:#8da6b9}
+.tenet-rec-list{display:grid;gap:7px}
+.tenet-rec{padding:9px 10px;border:1px solid #233e55;border-radius:9px;background:#0a1827}
+.tenet-rec-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tenet-rec strong{font-size:12px}
+.tenet-tier-s{background:#3e2f12;color:#ffd982;border:1px solid #8a6827;font-size:9px;padding:2px 6px;border-radius:999px;font-weight:700}
+.tenet-tier-a{background:#12343d;color:#8beee8;border:1px solid #2c7580;font-size:9px;padding:2px 6px;border-radius:999px;font-weight:700}
+.tenet-rec p{margin:4px 0 0;font-size:10.5px;color:#9eb6c9;line-height:1.4}
+
+.hall-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:11px}
+.hall-slot{border:1px solid #27445c;border-radius:9px;background:#091725;padding:9px}
+.hall-slot.unlocked{border-color:#2e767d;background:#0d2531}
+.hall-slot.locked{opacity:.68;border-style:dashed}
+.hall-slot span{display:block;font-size:9px;color:var(--muted);text-transform:uppercase}
+.hall-slot strong{display:block;font-size:11.5px;margin:4px 0 2px;color:#e8f6fb}
+.hall-slot small{display:block;font-size:9.5px;color:#91abc0}
+.chamber-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.chamber-btn{border:1px solid #233d54;border-radius:8px;background:#091725;color:#cfe2ef;padding:7px 8px;text-align:left;cursor:pointer;display:grid;gap:2px}
+.chamber-btn:hover:not(:disabled){border-color:var(--teal);background:#10293b}
+.chamber-btn.equipped{border-color:var(--violet);background:#1c1a3a;color:#eeeaff}
+.chamber-btn.recommended{border-color:var(--gold)}
+.chamber-btn:disabled{opacity:.42;cursor:not-allowed;border-color:#592a35;background:#1e1218;color:#b9949a}
+.chamber-btn strong{font-size:10.5px;line-height:1.2}
+.chamber-btn small{font-size:9px;color:#8ea7bb;line-height:1.25}
+.hall-placement-note{margin-top:10px;padding:9px 11px;border-left:2px solid var(--teal);background:#091927;border-radius:0 8px 8px 0;font-size:11px;color:#bed4e3;line-height:1.45}
+
+.ideology-checklist-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ideology-check-card{border:1px solid #223d54;border-radius:10px;background:#091725;padding:12px}
+.ideology-check-card h3{margin:4px 0 6px;font-size:13px}
+.ideology-check-list{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-size:11px;color:#a8c0d1}
+.ideology-check-list li.met{color:#91f0dc}
+.ideology-check-list li.warn{color:#f5ce80}
+.ideology-check-card p{font-size:10.5px;color:#93abc0;margin:8px 0 0}
+
+@media(max-width:1250px){.ideology-stage-grid{grid-template-columns:repeat(3,1fr)}.ideology-builder-grid,.ideology-checklist-grid{grid-template-columns:1fr}}
+@media(max-width:720px){.ideology-stage-grid,.chamber-grid,.hall-slots,.tenet-slots{grid-template-columns:1fr}}

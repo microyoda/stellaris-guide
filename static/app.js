@@ -47,6 +47,7 @@ function criticalResources(snapshot) {
 const viewCopy = {
   main: ['Your command center', 'Clear priorities from your latest autosave.'],
   planets: ['Your colonies', 'See which colony needs attention and what to consider building.'],
+  ideology: ['Ideology & Willpower', 'Build your Ethic doctrine, draft Tenets, configure Galactic Hall Chambers, and track Force of Will.'],
   empires: ['Known empires', 'Compare your position and what your intelligence actually reveals.'],
   tech: ['Your research path', 'Compare visible choices with the bottleneck in your empire.'],
   ships: ['Your fleet', 'See your saved fleets, compare designs, and plan the next build.']
@@ -54,6 +55,7 @@ const viewCopy = {
 const quickQuestions = {
   main: ["What's my economy looking like?", 'Am I on track for this year?', 'Who should I be worried about?', 'Should I attack the fallen empire?'],
   planets: ['Which colony needs attention first?', 'What should I build on my colonies?', 'Do I have an amenities problem?', 'Why is planetary automation idle?'],
+  ideology: ['How do Ideologies and Galactic Halls work?', 'How do I unlock Absolute Ethics?', 'What drives Ideological Reach and Momentum?', 'How does Force of Will work?'],
   empires: ['Who should I be worried about?', 'Why is my vassal loyalty dropping?', 'How does my fleet compare?'],
   tech: ['What technology should I choose next?', 'Which branch needs attention?', 'How can I increase research output?', 'What are the Dangerous Technology risks?'],
   ships: ['What armor or shield configuration should I build on my ships?', 'How to increase naval capacity?', 'How to increase starbase capacity?', 'What ships should I build now?']
@@ -780,6 +782,7 @@ function renderSignature(data) {
     s?.campaign?.required_dlcs, s?.technology?.overview?.status,
     s?.technology?.overview?.plan?.active_playstyle,
     s?.technology?.overview?.plan?.active_ascension,
+    s?.ideology_guide?.enabled, s?.ideology_guide?.strength,
     data?.config?.game_folder, data?.config?.provider, data?.config?.spoilers_active,
     data?.config?.fleet_limit, data?.pin?.key, (data?.history || []).length,
   ]);
@@ -808,6 +811,9 @@ function render(data, force = false) {
     if ($('planet-matrix-panel')) $('planet-matrix-panel').hidden = true;
     if ($('tech-strategy-strip')) $('tech-strategy-strip').hidden = true;
     if ($('tech-roadmap-panel')) $('tech-roadmap-panel').hidden = true;
+    if (typeof renderIdeology === 'function') renderIdeology(null);
+    else if ($('tab-ideology')) $('tab-ideology').hidden = true;
+    if (activeView === 'ideology') setView('main');
     showNotice(data.error || 'Start Stellaris or choose the correct save folder in Settings.');
     return;
   }
@@ -846,7 +852,8 @@ function render(data, force = false) {
     }
   } setText('game-date', `${snapshot.date} · ${snapshot.version}`);
   renderIndicators(snapshot); renderHealth(snapshot); renderMain(snapshot, data.advice || {});
-  renderPlanets(snapshot); renderEmpiresView(snapshot); renderTech(snapshot); renderShips(snapshot); renderQuickActions();
+  renderPlanets(snapshot); if (typeof renderIdeology === 'function') renderIdeology(snapshot);
+  renderEmpiresView(snapshot); renderTech(snapshot); renderShips(snapshot); renderQuickActions();
 }
 
 async function fetchState() {
@@ -858,6 +865,8 @@ async function fetchState() {
 }
 
 function setView(view) {
+  if (view === 'ideology' && !state?.snapshot?.ideology_guide?.enabled) view = 'main';
+  if (!viewCopy[view]) view = 'main';
   activeView = view;
   document.body.dataset.view = view;
   document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab.dataset.view === view));

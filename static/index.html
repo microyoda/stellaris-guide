@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/icon.css">
 <link rel="stylesheet" href="/v15.css">
   <link rel="stylesheet" href="/tech-overview.css">
+  <link rel="stylesheet" href="/ideology.css">
   <link rel="stylesheet" href="/fleet.css">
 </head>
 <body>
@@ -18,6 +19,7 @@
       <nav class="tabs" aria-label="Dashboard pages">
         <button class="tab active" data-view="main"><span>⌂</span><div><strong>Main</strong><small>Decisions & trends</small></div></button>
         <button class="tab" data-view="planets"><span>◉</span><div><strong>Colonies</strong><small>Colony build guide</small></div><b id="planet-badge"></b></button>
+        <button class="tab willpower" id="tab-ideology" data-view="ideology" hidden><span>✧</span><div><strong>Ideology</strong><small>Willpower &amp; Halls</small></div><b id="ideology-badge"></b></button>
         <button class="tab" data-view="empires"><span>◎</span><div><strong>Empires</strong><small>Rivals & intel</small></div></button>
         <button class="tab" data-view="tech"><span>⌬</span><div><strong>Tech Tree</strong><small>Research choices</small></div></button>
         <button class="tab" data-view="ships"><span>◇</span><div><strong>Fleet</strong><small>Ships &amp; designs</small></div></button>
@@ -75,6 +77,10 @@
           <article id="planet-detail" class="panel detail-panel"></article>
         </div>
         <article id="planet-matrix-panel" class="panel matrix-panel" hidden></article>
+      </section>
+
+      <section id="view-ideology" class="view">
+        <div id="ideology-dashboard"></div>
       </section>
 
       <section id="view-empires" class="view">
@@ -180,6 +186,7 @@
   </div></div>
   <script src="/art.js"></script>
   <script src="/tech-overview.js"></script>
+  <script src="/ideology.js"></script>
   <script src="/fleet.js"></script>
   <script src="/app.js"></script>
 </body>
