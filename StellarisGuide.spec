@@ -5,7 +5,7 @@ a = Analysis(
     ['app.py'],
     pathex=[],
     binaries=[],
-    datas=[('static', 'static'), ('stellaris_guide/playbooks.json', 'stellaris_guide'), ('stellaris_guide/guide_knowledge.json', 'stellaris_guide')],
+    datas=[('static', 'static'), ('stellaris_guide/playbooks.json', 'stellaris_guide'), ('stellaris_guide/guide_knowledge.json', 'stellaris_guide'), ('stellaris_guide/game_rules.json', 'stellaris_guide')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

@@ -64,10 +64,110 @@
   color: #9ac6e2;
 }
 .web-dlc-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.web-dlc-group {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.web-dlc-group-title {
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8fb4cc;
+}
+.web-dlc-group-chips {
   display: flex;
   flex-wrap: wrap;
+  gap: 6px;
+}
+.web-demo-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.web-demo-card {
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(154, 198, 226, 0.22);
+  background: rgba(9, 20, 34, 0.78);
+  color: #e6f2fa;
+  cursor: pointer;
+  display: grid;
+  gap: 5px;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.web-demo-card:hover {
+  border-color: rgba(88, 222, 215, 0.55);
+}
+.web-demo-card.active {
+  border-color: #58ded7;
+  background: rgba(18, 52, 66, 0.88);
+  box-shadow: 0 0 0 1px rgba(88, 222, 215, 0.35);
+}
+.demo-card-head strong {
+  font-size: 0.84rem;
+}
+.demo-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.demo-tag {
+  font-size: 0.69rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(88, 222, 215, 0.14);
+  border: 1px solid rgba(88, 222, 215, 0.28);
+  color: #a9efdf;
+}
+.web-demo-card small {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #a9c5d8;
+}
+.web-demo-spotlight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
   margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(11, 29, 46, 0.75);
+  border: 1px solid rgba(88, 222, 215, 0.2);
+  font-size: 0.8rem;
+  color: #cde3f2;
+}
+.spotlight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.spotlight-btn {
+  border: 1px solid rgba(88, 222, 215, 0.42);
+  background: #103042;
+  color: #aef4ec;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.spotlight-btn:hover {
+  border-color: #58ded7;
+  background: #164055;
+}
+.web-real-save-bridge {
+  margin-top: 8px;
+  font-size: 0.76rem;
+  color: #93b7ce;
 }
 .web-dlc-chip {
   display: inline-flex;

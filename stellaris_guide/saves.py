@@ -382,8 +382,30 @@ def parse_flag(player: str) -> dict:
     }
 
 
+def _founder_species_class(game: str, player: str) -> str | None:
+    """Look up the player's founder species class (e.g. MACHINE, LITHOID, HUM)."""
+    ref = (direct_scalar(player, "founder_species_ref", default=None)
+           or direct_scalar(player, "species_index", default=None))
+    if not ref or not str(ref).isdigit():
+        return None
+    species_db = block(game, "species_db", top_level=True)
+    if not species_db:
+        return None
+    match = re.search(rf"(?m)^\t{int(ref)}\s*=\s*\{{", species_db)
+    if not match:
+        return None
+    opening = species_db.find("{", match.start(), match.end())
+    try:
+        entry = species_db[opening:matching_brace(species_db, opening)]
+    except ValueError:
+        return None
+    species_class = scalar(entry, "class", "") or ""
+    return species_class.upper() if re.fullmatch(r"[A-Za-z0-9_]{1,40}", species_class) else None
+
+
 def parse_empire_profile(player: str, policies: dict[str, str],
-                         designs: list[dict] | None = None) -> dict:
+                         designs: list[dict] | None = None,
+                         species_class: str | None = None) -> dict:
     """Read empire authority, ethics, civics, origin, traditions, and shipset cues."""
     government = block(player, "government")
     authority = scalar(government, "authority", "") or ""
@@ -397,13 +419,16 @@ def parse_empire_profile(player: str, policies: dict[str, str],
     is_gestalt = is_hive or is_machine or "ethic_gestalt_consciousness" in ethics
     is_megacorp = authority == "auth_corporate"
     design_sizes = {str(item.get("size_key") or "").casefold() for item in (designs or [])}
-    is_nomad = bool(
-        "nomad" in authority.casefold()
-        or "nomad" in origin.casefold()
-        or direct_scalar(player, "is_nomadic", default="") == "yes"
-        or any(key.startswith(("arkship_", "waystation_")) for key in policies)
-        or any("arkship" in size for size in design_sizes)
-    )
+    nomad_cues = [
+        cue for cue, matched in (
+            ("authority", "nomad" in authority.casefold()),
+            ("origin", "nomad" in origin.casefold()),
+            ("is_nomadic", direct_scalar(player, "is_nomadic", default="") == "yes"),
+            ("policy", any(key.startswith(("arkship_", "waystation_")) for key in policies)),
+            ("design", any("arkship" in size for size in design_sizes)),
+        ) if matched
+    ]
+    is_nomad = bool(nomad_cues)
     is_wilderness = "wilderness" in origin.casefold()
     graphical_culture = (direct_scalar(player, "graphical_culture", default="") or "").casefold()
     bio_hulls = {"mauler", "weaver", "harbinger", "stinger"}
@@ -413,13 +438,32 @@ def parse_empire_profile(player: str, policies: dict[str, str],
         shipset_kind = "fauna"
     else:
         shipset_kind = "mechanical"
+    norm_species = str(species_class or "").upper() or None
     civic_set = set(civics)
     uses_consumer_goods = (not is_gestalt) or bool(
         civic_set & {"civic_machine_servitor", "civic_machine_obsessional_directive"}
     )
-    uses_food = (not is_machine) or shipset_kind == "biological" or bool(
-        civic_set & {"civic_machine_servitor", "civic_machine_assimilator", "civic_machine_catalytic"}
+    uses_food = (not is_machine and norm_species not in {"MACHINE", "LITHOID"}) or shipset_kind == "biological" or bool(
+        civic_set & {
+            "civic_machine_servitor", "civic_machine_assimilator", "civic_machine_catalytic",
+            "civic_catalytic_processing", "civic_corporate_catalytic_processing", "civic_hive_catalytic_processing",
+        }
     )
+    detected_by = [
+        cue for cue, present in (
+            ("authority", bool(authority)),
+            ("ethics", bool(ethics)),
+            ("origin", bool(origin)),
+            ("species", bool(norm_species)),
+            *[("nomad:" + cue, True) for cue in nomad_cues],
+        ) if present
+    ]
+    if authority or ethics:
+        profile_confidence = "verified"
+    elif detected_by:
+        profile_confidence = "inferred"
+    else:
+        profile_confidence = "unknown"
     ideology_block = block(player, "ideology")
     ideology_has_body = bool(ideology_block and ideology_block.strip("{} \t\r\n"))
     ideology_scalar = direct_scalar(player, "ideology", default=None)
@@ -434,6 +478,9 @@ def parse_empire_profile(player: str, policies: dict[str, str],
         "ethics": ethics,
         "traditions": traditions,
         "ascension_perks": ascension_perks,
+        "species_class": norm_species,
+        "profile_confidence": profile_confidence,
+        "detected_by": detected_by,
         "is_hive": is_hive,
         "is_machine": is_machine,
         "is_gestalt": is_gestalt,
@@ -447,22 +494,129 @@ def parse_empire_profile(player: str, policies: dict[str, str],
     }
 
 
-def planet_recommendation(planet: dict, empire_net: dict) -> dict:
+def _attach_planet_rule(rec: dict, problem: str | None, planet: dict,
+                        snapshot: dict | None, game_dir: str,
+                        *, replace_action: bool = True) -> dict:
+    """Enrich a planet recommendation with Layer 1 concrete action, ui_path, and eligibility."""
+    if not problem or not snapshot:
+        return rec
+    from .game_rules import suggest_action
+    suggested = suggest_action(problem, snapshot, planet=planet, game_dir=game_dir)
+    if not suggested:
+        return rec
+    enriched = dict(rec)
+    if replace_action:
+        enriched["action"] = suggested["action"]
+    if suggested.get("ui_path"):
+        enriched["ui_path"] = suggested["ui_path"]
+    if suggested.get("hotkey"):
+        enriched["hotkey"] = suggested["hotkey"]
+    if suggested.get("eligibility"):
+        enriched["eligibility"] = suggested["eligibility"]
+    if suggested.get("tech_route_target"):
+        enriched["tech_route_target"] = suggested["tech_route_target"]
+    if suggested.get("alternatives"):
+        enriched["alternatives"] = suggested["alternatives"]
+    return enriched
+
+
+def planet_recommendation(planet: dict, empire_net: dict,
+                          profile: dict | None = None,
+                          snapshot: dict | None = None,
+                          game_dir: str = "") -> dict:
     amenities, housing, stability = planet["free_amenities"], planet["free_housing"], planet["stability"]
     designation = planet["designation_key"]
+    prof = profile or ((snapshot or {}).get("player") or {}).get("profile") or {}
+    is_gestalt = bool(prof.get("is_gestalt"))
+    is_machine = bool(prof.get("is_machine"))
+    is_hive = bool(prof.get("is_hive"))
+    is_nomad = bool(prof.get("is_nomad"))
+    uses_cg = prof.get("uses_consumer_goods", not is_gestalt)
+    if is_nomad:
+        if stability < 25:
+            return {"level": "urgent", "title": "Stabilize onboard Arkship",
+                    "action": f"On {planet['name']}, raise stability immediately: inspect onboard amenities, quarters, and Governor/Captain assignments.",
+                    "reason": f"Stability is {stability:.0f}%, below 25%, which risks unrest.",
+                    "ui_path": "Outliner → Fleets → Select Arkship → Onboard Modules",
+                    "hotkey": "F9"}
+        if amenities < 0:
+            return {"level": "urgent" if amenities < -5 or stability < 40 else "watch", "title": "Add onboard amenities",
+                    "action": f"On {planet['name']}, check onboard amenity jobs or Arkship modules before expanding further.",
+                    "reason": f"Onboard amenities are {signed_num(amenities)}.",
+                    "ui_path": "Outliner → Fleets → Select Arkship → Onboard Modules",
+                    "hotkey": "F9"}
+        return {"level": "stable", "title": "Manage via Arkships & Waylines",
+                "action": "Nomadic empires focus on Arkship modules, Waystations, and Waylines rather than settled colony districts.",
+                "reason": "Stability and onboard amenities are currently comfortable."}
     if stability < 25:
-        return {"level": "urgent", "title": "Prevent colony revolt", "action": f"On {planet['name']}, raise stability immediately: inspect amenities, housing, crime, faction approval, and martial/enforcer options in game.", "reason": f"Stability is {stability:.0f}%, below 25%, which risks a planetary revolt if left unaddressed."}
+        checks = ("amenities, housing, Deviancy, and Hunter-Seeker Drone or Compliance Protocol options"
+                  if is_gestalt else
+                  "amenities, housing, crime, faction approval, and martial/enforcer options")
+        rec = {"level": "urgent", "title": "Prevent colony revolt",
+               "action": f"On {planet['name']}, raise stability immediately: inspect {checks} in game.",
+               "reason": f"Stability is {stability:.0f}%, below 25%, which risks a planetary revolt if left unaddressed.",
+               "ui_path": f"Outliner → Planets → {planet['name']} → Surface / Population",
+               "hotkey": f"Click {planet['name']} in Outliner"}
+        problem = "amenities" if amenities < 0 else ("deviancy" if is_gestalt else "crime")
+        if snapshot:
+            enriched = _attach_planet_rule(rec, problem, planet, snapshot, game_dir)
+            enriched["action"] = f"{enriched['action']} — stability is {stability:.0f}% (revolt risk)."
+            return enriched
+        return rec
     if amenities < 0:
-        return {"level": "urgent" if amenities < -5 or stability < 40 else "watch", "title": "Add amenities", "action": f"On {planet['name']}, check amenity jobs first; if they are filled, inspect the building menu for an amenity building.", "reason": f"This colony has {abs(amenities):.1f} fewer amenities than it uses. Check building availability and cost in game."}
+        if is_machine:
+            target = "prioritize Maintenance Drones or build a Maintenance Depot / Nexus District"
+        elif is_hive:
+            target = "prioritize Maintenance Drones or build a Hive Warren"
+        else:
+            target = "prioritize Entertainer jobs or build Holo-Theatres"
+        rec = {"level": "urgent" if amenities < -5 or stability < 40 else "watch", "title": "Add amenities",
+               "action": f"On {planet['name']}, {target}.",
+               "reason": f"This colony has {abs(amenities):.1f} fewer amenities than it uses. Check building availability and cost in game.",
+               "ui_path": f"Outliner → Planets → {planet['name']} → Surface → Buildings",
+               "hotkey": f"Click {planet['name']} in Outliner"}
+        return _attach_planet_rule(rec, "amenities", planet, snapshot, game_dir)
     if stability < 50:
-        return {"level": "urgent" if stability < 40 else "watch", "title": "Improve stability", "action": "Check jobs, crime, faction approval and the governor before expanding.", "reason": f"Stability is {stability:.0f}%, which can reduce colony output."}
+        checks = ("drone jobs, Deviancy, amenities, and the Governor"
+                  if is_gestalt else
+                  "jobs, crime, faction approval, and the Governor")
+        rec = {"level": "urgent" if stability < 40 else "watch", "title": "Improve stability",
+               "action": f"On {planet['name']}, check {checks} before expanding.",
+               "reason": f"Stability is {stability:.0f}%, which can reduce colony output.",
+               "ui_path": f"Outliner → Planets → {planet['name']} → Surface / Population",
+               "hotkey": f"Click {planet['name']} in Outliner"}
+        return _attach_planet_rule(rec, "stability", planet, snapshot, game_dir)
     if housing < 2:
-        return {"level": "watch", "title": "Prepare more housing", "action": f"Check whether {planet['name']} can add a City District before its next growth completes.", "reason": f"Only {housing:.1f} housing remains. Check for an open district slot in game."}
+        housing_unit = "Nexus District" if is_machine else ("Hive District" if is_hive else "City District")
+        rec = {"level": "watch", "title": "Prepare more housing",
+               "action": f"Build a {housing_unit} on {planet['name']} before its next growth completes.",
+               "reason": f"Only {housing:.1f} housing remains. Check for an open district slot in game.",
+               "ui_path": f"Outliner → Planets → {planet['name']} → Surface → Districts → {housing_unit}",
+               "hotkey": f"Click {planet['name']} in Outliner"}
+        return _attach_planet_rule(rec, "housing", planet, snapshot, game_dir)
     if "generator" in designation and empire_net.get("energy", 0) < 20:
-        return {"level": "growth", "title": "Review energy jobs", "action": "Check technician jobs and available workers before considering another Generator District.", "reason": "The designation fits energy production, but unused job capacity will not benefit from another district."}
+        worker = "Tech-Drone jobs" if is_gestalt else "Technician jobs"
+        rec = {"level": "growth", "title": "Review energy jobs",
+               "action": f"Check {worker} on {planet['name']} before building another Generator District.",
+               "reason": "The designation fits energy production, but unused job capacity will not benefit from another district.",
+               "ui_path": f"Outliner → Planets → {planet['name']} → Surface → Generator District",
+               "hotkey": f"Click {planet['name']} in Outliner"}
+        return _attach_planet_rule(rec, "energy", planet, snapshot, game_dir, replace_action=False)
     if "industrial" in designation and empire_net.get("alloys", 0) < 40:
-        return {"level": "growth", "title": "Review industrial jobs", "action": "Check foundry and artisan job settings, workers and mineral upkeep before considering another Industrial District.", "reason": "Existing industrial capacity should be checked before adding more."}
-    return {"level": "stable", "title": "No urgent build", "action": "Let the colony grow and revisit when a job, housing or amenity warning appears.", "reason": "Housing, amenities and stability are currently comfortable."}
+        jobs_text = ("Fabricator jobs" if is_machine else "Foundry Drone jobs") if (is_gestalt and not uses_cg) else "Foundry and Artisan jobs"
+        rec = {"level": "growth", "title": "Review industrial jobs",
+               "action": f"Check {jobs_text} and mineral upkeep on {planet['name']} before building another Industrial District.",
+               "reason": "Existing industrial capacity should be checked before adding more.",
+               "ui_path": f"Outliner → Planets → {planet['name']} → Surface → Industrial District",
+               "hotkey": f"Click {planet['name']} in Outliner"}
+        return _attach_planet_rule(rec, "alloys", planet, snapshot, game_dir, replace_action=False)
+    return {"level": "stable", "title": "No urgent build",
+            "action": "Let the colony grow and revisit when a job, housing or amenity warning appears.",
+            "reason": "Housing, amenities and stability are currently comfortable."}
+
+
+def signed_num(value: float) -> str:
+    return f"{value:+.1f}"
 
 
 def planet_job_advice(planet: dict, empire_net: dict) -> list[dict]:
@@ -505,7 +659,10 @@ def planet_job_advice(planet: dict, empire_net: dict) -> list[dict]:
     return advice[:2]
 
 
-def parse_planets(game: str, player: str, empire_net: dict) -> list[dict]:
+def parse_planets(game: str, player: str, empire_net: dict,
+                  profile: dict | None = None,
+                  snapshot: dict | None = None,
+                  game_dir: str = "") -> list[dict]:
     owned = [int(value) for value in re.findall(r"\b\d+\b", block(player, "owned_planets"))]
     colonies = dict(indexed_entries(block(game, "colony", top_level=True), 1))
     job_records = dict(indexed_entries(block(game, "pop_jobs", top_level=True), 1))
@@ -557,7 +714,9 @@ def parse_planets(game: str, player: str, empire_net: dict) -> list[dict]:
             "produces": resource_totals(block(colony, "produces")), "upkeep": resource_totals(block(colony, "upkeep")),
             "profits": resource_totals(block(colony, "profits")),
         }
-        planet["recommendation"] = planet_recommendation(planet, empire_net)
+        planet["recommendation"] = planet_recommendation(
+            planet, empire_net, profile=profile, snapshot=snapshot, game_dir=game_dir,
+        )
         planet["job_advice"] = planet_job_advice(planet, empire_net)
         result.append(planet)
     order = {"urgent": 0, "watch": 1, "growth": 2, "stable": 3}
@@ -994,7 +1153,10 @@ def _parse_save_texts(meta: str, game: str, *, path: Path | None, filename: str,
     policies = parse_policies(player)
     ship_builds = (parse_ship_builds(game, player, net, military)
                    if include_details else {"designs": [], "recommendation": {}})
-    profile = parse_empire_profile(player, policies, ship_builds.get("designs"))
+    profile = parse_empire_profile(
+        player, policies, ship_builds.get("designs"),
+        species_class=_founder_species_class(game, player),
+    )
     installed = (installed_context(game_dir, path, version, save_mods)
                  if path is not None else {"version": None, "checksum": None,
                                            "version_match": "unknown",
@@ -1029,7 +1191,9 @@ def _parse_save_texts(meta: str, game: str, *, path: Path | None, filename: str,
         game_dir if include_details else "",
     )
     if include_details:
-        snapshot["planets"] = parse_planets(game, player, net)
+        snapshot["planets"] = parse_planets(
+            game, player, net, profile=profile, snapshot=snapshot, game_dir=game_dir,
+        )
         snapshot["ship_builds"] = ship_builds
         snapshot["ship_builds"].update(parse_player_fleets(
             game, player, snapshot["ship_builds"]["designs"]))

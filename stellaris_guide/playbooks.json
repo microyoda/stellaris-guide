@@ -18,7 +18,13 @@
       {"kind": "guide-heuristic", "ref": "stellaris_guide/strategy.py:resource_runway,resource_steps"}
     ],
     "trade_off": "Extra resource jobs and districts cost upkeep and may draw workers away from other production.",
-    "change_course_if": "The next autosave shows a non-negative monthly balance, or open jobs cannot be filled."
+    "change_course_if": "The next autosave shows a non-negative monthly balance, or open jobs cannot be filled.",
+    "ui_paths": {
+      "default": "F4 (Market) for short bridge · Outliner → Planets → Surface → Resource District · F3 → Edicts (Subsidies)",
+      "gestalt": "F4 (Market) for short bridge · Outliner → Planets → Population (Drone priority) or Surface → Resource District",
+      "nomad": "F4 (Market) for short bridge · Outliner → Fleets → Arkship modules & Waylines"
+    },
+    "hotkey": "F4 / F3"
   },
   {
     "id": "unstable-colony",
@@ -41,7 +47,14 @@
       {"kind": "guide-heuristic", "ref": "stellaris_guide/strategy.py:make_plan"}
     ],
     "trade_off": "A corrective building or job change has an upkeep and opportunity cost; inspect the colony before building.",
-    "change_course_if": "Stability and amenities recover, or the colony screen shows a different cause of unrest."
+    "change_course_if": "Stability and amenities recover, or the colony screen shows a different cause of unrest.",
+    "ui_paths": {
+      "default": "Outliner → Planets → Select Colony → Surface → Buildings (Holo-Theatres / Precinct Houses)",
+      "hive": "Outliner → Planets → Select Colony → Surface → Buildings (Hive Warren / Sentinel Posts)",
+      "machine": "Outliner → Planets → Select Colony → Surface → Buildings (Maintenance Depot / Sentinel Posts)",
+      "gestalt": "Outliner → Planets → Select Colony → Population (Maintenance Drones) or Buildings (Sentinel Posts)"
+    },
+    "hotkey": "Outliner → Planets"
   },
   {
     "id": "trade-and-market-deficit",
@@ -62,7 +75,13 @@
       {"kind": "guide-heuristic", "ref": "stellaris_guide/strategy.py:resource_runway,resource_steps"}
     ],
     "trade_off": "Adding Trade or Logistics jobs occupies pops that could produce alloys or research; Market buys incur a 30% base fee.",
-    "change_course_if": "Monthly Trade turns positive or local colony resource deficits are eliminated."
+    "change_course_if": "Monthly Trade turns positive or local colony resource deficits are eliminated.",
+    "ui_paths": {
+      "default": "Outliner → Planets → Surface → Commercial Zones · F3 → Policies → Trade Policy · F4 → Market",
+      "gestalt": "Outliner → Planets → Population → Logistics Drones · Starbases → Crew Quarters for idle fleets",
+      "nomad": "Outliner → Fleets → Waystations & Logistics Ships · F4 → Market"
+    },
+    "hotkey": "F4 / F3"
   },
   {
     "id": "mineral-alloy-bottleneck",
@@ -83,7 +102,13 @@
       {"kind": "guide-heuristic", "ref": "stellaris_guide/strategy.py:resource_steps"}
     ],
     "trade_off": "Pausing construction or shifting metallurgists slows fleet growth but protects stockpiles and avoids shortage penalties.",
-    "change_course_if": "Mineral monthly balance stabilizes and mining jobs are staffed."
+    "change_course_if": "Mineral monthly balance stabilizes and mining jobs are staffed.",
+    "ui_paths": {
+      "default": "Outliner → Planets → Surface → Mining District · F3 → Edicts → Mining Subsidies",
+      "gestalt": "Outliner → Planets → Surface → Mining District / Population → Mining Drones · F3 → Edicts",
+      "nomad": "Outliner → Fleets → Arkship extraction modules & Waystations · F4 → Market"
+    },
+    "hotkey": "F3 / F4"
   },
   {
     "id": "nomad-arkship-fleet",
@@ -103,7 +128,12 @@
       {"kind": "community-4.5", "ref": "Nomads DLC Arkship fleet limits and Wayline defense guidance"}
     ],
     "trade_off": "Tier III Military Arkships are limited to one per fleet and Waystations need protection or cloaking along exposed Waylines.",
-    "change_course_if": "Waylines are disrupted by hostiles or Operational Reserves cannot sustain further fleet expansion."
+    "change_course_if": "Waylines are disrupted by hostiles or Operational Reserves cannot sustain further fleet expansion.",
+    "ui_paths": {
+      "nomad": "F9 (Fleet Manager) → Arkship Fleet · F3 → Policies → Arkship Weapon / Waystation Defense Preference",
+      "default": "F9 (Fleet Manager) · F3 → Policies"
+    },
+    "hotkey": "F9 / F3"
   },
   {
     "id": "fleet-apocalypse-capital",
@@ -124,6 +154,11 @@
     ],
     "base_game_alternative": "Without Apocalypse, pair Cruiser/Battleship artillery cores with Flak/PD Destroyer screens.",
     "trade_off": "Capital ships and Titans require large alloy investments, naval capacity, and escort screening against swarms.",
-    "change_course_if": "Alloy income turns negative, naval capacity is exceeded, or enemy fleets shift to high-evasion swarms."
+    "change_course_if": "Alloy income turns negative, naval capacity is exceeded, or enemy fleets shift to high-evasion swarms.",
+    "ui_paths": {
+      "default": "F10 (Ship Designer) → Capital / Titan hull · F9 (Fleet Manager) → Reinforce Fleet",
+      "gestalt": "F10 (Ship Designer) → Capital / Titan hull · F9 (Fleet Manager) → Reinforce Fleet"
+    },
+    "hotkey": "F10 / F9"
   }
 ]

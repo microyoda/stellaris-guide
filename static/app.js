@@ -200,21 +200,59 @@ function renderHealth(snapshot) {
     `<div class="health-item"><span>${esc(key[0].toUpperCase()+key.slice(1))}</span><strong>${p.research?.[key] === undefined ? 'Unknown' : `${number(p.research[key])}/mo`}</strong></div>`).join('');
   const starbase = p.starbase_capacity ? `${number(p.starbase_used)} / ${number(p.starbase_capacity)}` : 'Unknown';
   const dlcSummary = snapshot.campaign?.dlc_summary;
-  const dlcPills = dlcSummary?.display?.length
-    ? dlcSummary.display.map(item => `<span class="health-dlc-pill" title="${esc(item.source === 'base_game' ? 'Included in base game (4.5+)' : 'Recorded in save')}">${esc(item.name)}</span>`).join('')
+  const dlcItems = dlcSummary?.display || [];
+  const dlcPills = dlcItems.length
+    ? dlcItems.map(item => `<span class="health-dlc-pill" title="${esc((item.source === 'base_game' ? 'Base game (4.5+): ' : 'Active in save: ') + (item.impact || ''))}">${esc(item.name)}</span>`).join('')
     : `<span class="health-dlc-pill">${dlcSummary?.known ? 'Base game only' : 'DLC list not recorded'}</span>`;
+  const dlcImpactHtml = dlcItems.length
+    ? `<details class="health-dlc-details"><summary>Active DLCs: ${dlcItems.length} detected · click for gameplay impact</summary><div class="health-dlc-impact-list">${dlcItems.map(item => `<div class="health-dlc-impact-row"><strong>${esc(item.name)}</strong><small>${esc(item.source === 'base_game' ? 'Included in 4.5+ base game' : 'Recorded in save')}</small>${item.impact ? `<p>${esc(item.impact)}</p>` : ''}</div>`).join('')}</div></details>`
+    : '';
   const profile = p.profile || {};
+  const styleLabel = profile.is_machine ? 'Machine Intelligence'
+    : profile.is_hive ? 'Hive Mind'
+    : profile.is_gestalt ? 'Gestalt'
+    : profile.profile_confidence === 'unknown' ? 'Profile unverified'
+    : profile.authority ? profile.authority.replace(/^auth_/, '').replaceAll('_', ' ') : 'Individualist';
   const profileBits = [
-    profile.authority ? profile.authority.replace(/^auth_/, '').replaceAll('_', ' ') : null,
-    profile.is_nomad ? 'Nomad' : null,
+    styleLabel,
+    profile.is_nomad ? 'Nomadic' : 'Settled',
+    profile.species_class && ['MACHINE', 'LITHOID'].includes(profile.species_class) && !profile.is_machine ? `${profile.species_class.toLowerCase()} species` : null,
     profile.shipset_kind && profile.shipset_kind !== 'mechanical' ? `${profile.shipset_kind} ships` : null,
     profile.ideology_active ? 'Ideology active' : null,
   ].filter(Boolean);
   $('health-groups').innerHTML = `
     <div class="health-group"><h3>Economy</h3><div class="health-items">${resource('energy','Energy','⚡')}${resource('minerals','Minerals','◆')}${resource('food','Food','◉')}${resource('consumer_goods','Consumer goods','▣')}${resource('alloys','Alloys','⬡')}${resource('trade','Trade','⇄')}</div></div>
     <div class="health-group"><h3>Progress</h3><div class="health-items">${research}${resource('unity','Unity','✦')}</div></div>
-    <div class="health-group"><h3>Capacity &amp; DLCs</h3><div class="health-items"><div class="health-item"><span>Empire size</span><strong>${number(p.empire_size)}</strong></div><div class="health-item"><span>Naval use / limit</span><strong>${number(p.naval_used)} / ${p.naval_capacity == null ? 'unknown' : number(p.naval_capacity)}</strong></div><div class="health-item ${p.starbase_capacity && p.starbase_used > p.starbase_capacity ? 'urgent' : ''}"><span>Starbases</span><strong>${starbase}</strong></div>${profileBits.length ? `<div class="health-item"><span>Empire profile</span><strong>${esc(profileBits.join(' · '))}</strong></div>` : ''}</div><div class="health-dlc-pills">${dlcPills}</div></div>`;
+    <div class="health-group"><h3>Capacity &amp; DLCs</h3><div class="health-items"><div class="health-item"><span>Empire size</span><strong>${number(p.empire_size)}</strong></div><div class="health-item"><span>Naval use / limit</span><strong>${number(p.naval_used)} / ${p.naval_capacity == null ? 'unknown' : number(p.naval_capacity)}</strong></div><div class="health-item ${p.starbase_capacity && p.starbase_used > p.starbase_capacity ? 'urgent' : ''}"><span>Starbases</span><strong>${starbase}</strong></div>${profileBits.length ? `<div class="health-item"><span>Empire profile</span><strong>${esc(profileBits.join(' · '))}</strong></div>` : ''}</div><div class="health-dlc-pills">${dlcPills}</div>${dlcImpactHtml}</div>`;
   $('spoiler-banner').hidden = !state?.config?.spoilers_active;
+}
+
+function formatRuleMeta(item) {
+  if (!item) return '';
+  const bits = [];
+  const elig = item.eligibility;
+  if (elig && elig.status) {
+    const costText = Object.entries(elig.cost || {}).map(([k, v]) => `${number(v)} ${k.replaceAll('_', ' ')}`).join(', ');
+    const badgeText = elig.status === 'ready'
+      ? `Ready${costText ? ` · ${costText}` : ''}${elig.mod_caveat ? ' · verify mods' : ''}`
+      : elig.status === 'insufficient_resources'
+      ? `Short stock${costText ? ` (${costText})` : ''}`
+      : elig.status === 'blocked_tech'
+      ? 'Tech required'
+      : elig.status === 'blocked_dlc'
+      ? 'DLC required'
+      : 'Verify in game';
+    const srcLabel = elig.source === 'local_install' ? 'Local files' : elig.source === 'bundled_baseline' ? 'Baseline' : '';
+    bits.push(`<span class="rule-badge status-${esc(elig.status)}" title="${esc(elig.reason || '')}">${esc(badgeText)}${srcLabel ? ` · ${esc(srcLabel)}` : ''}</span>`);
+  }
+  if (item.hotkey) bits.push(`<span class="hotkey-pill">${esc(item.hotkey)}</span>`);
+  const pathHtml = item.ui_path ? `<div class="ui-path-line"><strong>In-game:</strong> ${esc(item.ui_path)}</div>` : '';
+  const techBtn = item.tech_route_target
+    ? `<button type="button" class="inline-tech-btn" data-tech-route="${esc(item.tech_route_target)}">Open required Tech Route ↗</button>`
+    : '';
+  return (bits.length || pathHtml || techBtn)
+    ? `<div class="rule-meta">${bits.length ? `<div class="rule-badges">${bits.join('')}</div>` : ''}${pathHtml}${techBtn}</div>`
+    : '';
 }
 
 function renderMain(snapshot, advice) {
@@ -236,15 +274,22 @@ function renderMain(snapshot, advice) {
     return `<div class="goal ${index === 0 ? 'lead-goal' : 'support-goal'}"><span class="number">${index + 1}</span><div class="goal-body">
       ${index === 0 ? `<span class="eyebrow">${pin && pin.key === goal.key ? 'PINNED CAMPAIGN FOCUS' : 'SUGGESTED FOCUS'}</span>` : ''}
       <div class="goal-heading"><strong>${esc(goal.title)}</strong>${campaignPinId(snapshot) ? `<button type="button" class="goal-pin" data-pin-goal="${esc(goal.key)}" aria-pressed="${Boolean(pin && pin.key === goal.key)}">${pin && pin.key === goal.key ? 'Pinned' : 'Pin goal'}</button>` : ''}</div><p>${esc(goal.detail)}</p><small class="goal-priority">${esc(goal.rank_reason || '')}</small>
-      ${goal.playbook ? `<details class="goal-playbook" data-detail-key="${esc(pbKey)}" ${expandedDetails.has(pbKey) ? 'open' : ''}><summary>Strategy playbook · ${esc(goal.playbook.match === 'matched' ? 'Conditions match' : 'Check missing facts')} · Rules: ${esc(goal.playbook.rules_status)} · Strategy: ${esc(goal.playbook.strategy_status)}</summary><p>${esc(goal.playbook.rules_status === 'needs recheck' ? 'This playbook was checked for a different game version or checksum. Verify it against your current game before using it.' : goal.playbook.match === 'investigate' ? 'The save lacks a fact needed to confirm this playbook. Check the situation in game first.' : goal.playbook.title)}</p>${goal.playbook.rules_status === 'conditional' ? '<p>Rule details may vary with your game or mods. Confirm in game.</p>' : ''}${goal.playbook.strategy_status === 'untested' ? '<p>This strategy has not yet been validated as an effective build.</p>' : ''}<p>Trade-off: ${esc(goal.playbook.trade_off)}</p><p>Change course if: ${esc(goal.playbook.change_course_if)}</p><small>Checked against ${esc(goal.playbook.validated_release)} · ${esc(goal.playbook.id)} rev ${esc(goal.playbook.revision)}</small><small>Sources: ${(goal.playbook.sources || []).map(source => `${esc(source.kind)} (${esc(source.ref)})`).join('; ')}</small></details>` : ''}
+      ${goal.playbook ? `<details class="goal-playbook" data-detail-key="${esc(pbKey)}" ${expandedDetails.has(pbKey) ? 'open' : ''}><summary>Strategy playbook · ${esc(goal.playbook.match === 'matched' ? 'Conditions match' : 'Check missing facts')} · Rules: ${esc(goal.playbook.rules_status)} · Strategy: ${esc(goal.playbook.strategy_status)}</summary><p>${esc(goal.playbook.rules_status === 'needs recheck' ? 'This playbook was checked for a different game version or checksum. Verify it against your current game before using it.' : goal.playbook.match === 'investigate' ? 'The save lacks a fact needed to confirm this playbook. Check the situation in game first.' : goal.playbook.title)}</p>${goal.playbook.rules_status === 'conditional' ? '<p>Rule details may vary with your game or mods. Confirm in game.</p>' : ''}${goal.playbook.strategy_status === 'untested' ? '<p>This strategy has not yet been validated as an effective build.</p>' : ''}${formatRuleMeta(goal.playbook)}<p>Trade-off: ${esc(goal.playbook.trade_off)}</p><p>Change course if: ${esc(goal.playbook.change_course_if)}</p><small>Checked against ${esc(goal.playbook.validated_release)} · ${esc(goal.playbook.id)} rev ${esc(goal.playbook.revision)}</small><small>Sources: ${(goal.playbook.sources || []).map(source => `${esc(source.kind)} (${esc(source.ref)})`).join('; ')}</small></details>` : ''}
       <div class="goal-progress"><span>Progress ${esc(progress.label || 'check next autosave')}</span><b>${percent}%</b></div>
       <div class="goal-progress-track"><i style="width:${percent}%"></i></div>
       ${steps.length ? `<details class="goal-actions" data-goal-key="${esc(goal.key)}" data-detail-key="${esc(actKey)}" ${expandedDetails.has(actKey) ? 'open' : ''}>
         <summary>How to achieve this <span>${steps.length} ${steps.length === 1 ? 'step' : 'steps'}</span></summary>
         <div class="goal-steps">
-        ${steps.slice(0, 2).map((step, i) => { const stepKey = `step:${goal.key}:${i}`; return `<div class="goal-step"><b>${i+1}</b><div><strong>${esc(step.action)}</strong><details data-detail-key="${esc(stepKey)}" ${expandedDetails.has(stepKey) ? 'open' : ''}><summary>Why and what to check</summary><small>${esc(step.reason)}</small><em>Check: ${esc(step.check)}</em></details></div></div>`; }).join('')}
-        ${steps.length > 2 ? `<details data-detail-key="${esc(moreKey)}" ${expandedDetails.has(moreKey) ? 'open' : ''}><summary>Show ${steps.length - 2} more step(s)</summary>${steps.slice(2).map(step => `<p>${esc(step.action)} ${esc(step.check)}</p>`).join('')}</details>` : ''}
-        </div></details>` : ''}</div><time>BY ${esc(goal.due)}</time></div>`;
+        ${steps.slice(0, 2).map((step, i) => { const stepKey = `step:${goal.key}:${i}`; return `<div class="goal-step"><b>${i+1}</b><div><strong>${esc(step.action)}</strong>${formatRuleMeta(step)}<details data-detail-key="${esc(stepKey)}" ${expandedDetails.has(stepKey) ? 'open' : ''}><summary>Why and what to check</summary><small>${esc(step.reason)}</small><em>Check: ${esc(step.check)}</em></details></div></div>`; }).join('')}
+        ${steps.length > 2 ? `<details data-detail-key="${esc(moreKey)}" ${expandedDetails.has(moreKey) ? 'open' : ''}><summary>Show ${steps.length - 2} more step(s)</summary>${steps.slice(2).map(step => `<p>${esc(step.action)} ${esc(step.check)}</p>${formatRuleMeta(step)}`).join('')}</details>` : ''}
+        </div></details>` : ''}
+      <div class="card-feedback-row" data-card-key="${esc(goal.key)}" data-playbook-id="${esc(goal.playbook?.id || '')}" data-playbook-rev="${esc(goal.playbook?.revision || '')}">
+        <span>Did this fit your game?</span>
+        <button type="button" class="card-fb-btn" data-card-rating="useful" data-card-reason="helpful">Helpful</button>
+        <button type="button" class="card-fb-btn" data-card-rating="not_useful" data-card-reason="not_clickable">Not clickable</button>
+        <button type="button" class="card-fb-btn" data-card-rating="not_useful" data-card-reason="wrong_for_profile">Wrong for empire</button>
+        <small class="card-fb-status" aria-live="polite"></small>
+      </div></div><time>BY ${esc(goal.due)}</time></div>`;
   }).join('') : '<div class="empty">No plan is available from this save yet.</div>';
   watchlistItems = advice?.alerts || [];
   renderBenchmark(snapshot, advice);
@@ -433,8 +478,21 @@ function renderEmpiresView(snapshot) {
 
 function renderPlanets(snapshot) {
   const planets = snapshot.planets || [];
+  const profile = snapshot.player?.profile || {};
+  const isNomad = Boolean(profile.is_nomad);
   const urgent = planets.filter(p => ['urgent','watch'].includes(p.recommendation.level)).length;
-  setText('planet-count', `${planets.length} colonies`); setText('planet-badge', urgent ? String(urgent) : '');
+  setText('planet-count', isNomad && !planets.length ? 'Nomad fleet focus' : `${planets.length} colonies`);
+  setText('planet-badge', urgent ? String(urgent) : '');
+  if (isNomad && !planets.length) {
+    const designs = (snapshot.ship_builds?.designs || []).filter(d => String(d.size_key || '').includes('arkship'));
+    const policies = (snapshot.ship_builds?.policy_details || []).filter(p => String(p.key || '').startsWith('arkship_') || String(p.key || '').startsWith('waystation_'));
+    $('planet-list').innerHTML = `<div class="empty"><strong>Nomadic empire · No fixed colonies</strong><p>Nomads operate from mobile Arkships, Waystations, and Waylines rather than settled planets.</p></div>`;
+    $('planet-detail').innerHTML = `<div class="detail-hero"><div><span class="eyebrow">NOMADS GAMEPLAY FOCUS</span><h2>Arkships, Waystations &amp; Waylines</h2><p>Planetary district recommendations are disabled for Nomads so advice stays focused on onboard modules, fleet mobility, and Waystation logistics.</p></div></div>` +
+      `<div class="recommendation"><span class="eyebrow">IN-GAME NAVIGATION</span><h3>Manage your mobile empire</h3><p>Open Outliner → Fleets → Select your Arkship to adjust onboard modules, Governors, and Captains. Press <strong>F3</strong> to verify Arkship Weapon Preference and Waystation Defense Preference.</p>${designs.length ? `<p>Saved Arkship designs: ${designs.map(d => esc(d.name)).join(', ')}.</p>` : ''}${policies.length ? `<p>Recorded Nomad policies: ${policies.map(p => `${esc(p.policy_label)}: ${esc(p.selected_label)}`).join(' · ')}.</p>` : ''}<button type="button" class="button" id="nomad-jump-ships">Open Ship Builds &amp; Policies →</button></div>`;
+    const jump = $('nomad-jump-ships');
+    if (jump) jump.addEventListener('click', () => setView('ships'));
+    return;
+  }
   if (!planets.some(p => p.id === selectedPlanet)) selectedPlanet = planets[0]?.id ?? null;
   $('planet-list').innerHTML = planets.length ? planets.map(planet => `<button class="select-item ${planet.id === selectedPlanet ? 'active' : ''}" data-planet="${planet.id}"><header><strong>${esc(planet.name)}</strong><span class="status ${esc(planet.recommendation.level)}">${esc(planet.recommendation.level)}</span></header><p>${planet.system ? `${esc(planet.system)} system · ` : ''}${esc(planet.designation)} · ${number(planet.pops)} pops · ${number(planet.stability)}% stability</p></button>`).join('') : '<div class="empty">No owned colonies could be read.</div>';
   document.querySelectorAll('[data-planet]').forEach(button => button.addEventListener('click', () => { selectedPlanet = Number(button.dataset.planet); renderPlanets(snapshot); }));
@@ -448,7 +506,7 @@ function renderPlanets(snapshot) {
     : `<img src="/api/planet-icon?id=${encodeURIComponent(planet.class_key || '')}" alt="" onerror="this.hidden=true">${planetSvg}`;
   $('planet-detail').innerHTML = `<div class="detail-hero"><div><span class="eyebrow">COLONY ${planet.id}</span><h2>${esc(planet.name)}</h2><p>${esc(planet.class)} · Size ${planet.size_known ? number(planet.size) : 'unknown'} · ${esc(planet.designation)}${planet.system ? ` · ${esc(planet.system)} system` : ''}</p></div><div class="planet-orb">${planetArt}</div></div>` +
     `<div class="detail-stats"><div><span>Stability</span><strong class="${planet.stability < 50 ? 'negative' : ''}">${number(planet.stability)}%</strong></div><div><span>Population</span><strong>${number(planet.pops)}</strong></div><div><span>Free housing</span><strong class="${planet.free_housing < 2 ? 'negative' : ''}">${signed(planet.free_housing)}</strong></div><div><span>Free amenities</span><strong class="${planet.free_amenities < 0 ? 'negative' : ''}">${signed(planet.free_amenities)}</strong></div></div>` +
-    `<div class="recommendation"><span class="eyebrow">BUILD RECOMMENDATION</span><h3>${esc(rec.title)}</h3><p>${esc(rec.action)}</p><p>${esc(rec.reason)}</p></div>` +
+    `<div class="recommendation"><span class="eyebrow">BUILD RECOMMENDATION</span><h3>${esc(rec.title)}</h3><p>${esc(rec.action)}</p>${formatRuleMeta(rec)}<p>${esc(rec.reason)}</p></div>` +
     `<div class="resource-row"><span class="resource-pill">${number(planet.districts)} districts</span><span class="resource-pill">${number(planet.buildings)} buildings</span><span class="resource-pill">Crime ${number(planet.crime)}%</span>${profitEntries.map(([key,value]) => `<span class="resource-pill">${esc(key.replaceAll('_',' '))} ${signed(value)}</span>`).join('')}</div>`;
   window.StellarisLocalArt?.hydrate?.($('planet-detail'));
   const jobs = planet.jobs || [];
@@ -572,6 +630,7 @@ function setView(view) {
   setText('page-title', viewCopy[view][0]); setText('page-subtitle', viewCopy[view][1]);
   renderQuickActions();
 }
+window.StellarisSetView = setView;
 
 function appendInlineText(parent, text) {
   const str = String(text ?? '');
@@ -861,11 +920,9 @@ function openSettings() {
 }
 
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => setView(tab.dataset.view)));
-$('tech-branches').addEventListener('click', async event => {
-  const button = event.target.closest('[data-tech-route]');
+async function openTechRouteTarget(target) {
   const campaign = state?.snapshot?.campaign?.id;
-  if (!button || !campaign) return;
-  const target = button.dataset.techRoute;
+  if (!target || !campaign) return;
   if (window.STELLARIS_WEB_MODE && window.STELLARIS_API?.openTechRouteModal) {
     setText('tech-route-status', '');
     window.STELLARIS_API.openTechRouteModal(target);
@@ -875,15 +932,69 @@ $('tech-branches').addEventListener('click', async event => {
     const url = `/tech-route.html?campaign=${encodeURIComponent(campaign)}&target=${encodeURIComponent(target)}`;
     techRouteWindow = window.open(url, 'StellarisGuideTechRoute', 'popup=yes,width=1080,height=780');
     if (techRouteWindow) techRouteWindow.focus();
-    else setText('tech-route-status', 'The route window was blocked. Allow popups for this local Guide and try again.');
+    else {
+      const msg = 'The route window was blocked. Allow popups for this local Guide and try again.';
+      setText('tech-route-status', msg);
+      showNotice(msg);
+    }
   } else {
     try {
       await post('/api/tech-route/open', {campaign_id:campaign, target});
       setText('tech-route-status', 'Technology route opened in Microsoft Edge.');
     } catch (error) {
       setText('tech-route-status', error.message);
+      showNotice(error.message);
     }
   }
+}
+document.addEventListener('click', async event => {
+  const routeBtn = event.target.closest('[data-tech-route]');
+  if (routeBtn) {
+    await openTechRouteTarget(routeBtn.dataset.techRoute);
+    return;
+  }
+  const fbBtn = event.target.closest('[data-card-rating]');
+  if (fbBtn) {
+    const row = fbBtn.closest('.card-feedback-row');
+    if (!row) return;
+    const statusEl = row.querySelector('.card-fb-status');
+    const rev = Number(row.dataset.playbookRev);
+    try {
+      fbBtn.disabled = true;
+      await post('/api/feedback', {
+        rating: fbBtn.dataset.cardRating,
+        reason: fbBtn.dataset.cardReason || '',
+        view: activeView,
+        card_key: row.dataset.cardKey || '',
+        playbook_id: row.dataset.playbookId || '',
+        playbook_rev: Number.isInteger(rev) && rev > 0 ? rev : undefined,
+        local_only: true,
+      });
+      if (statusEl) statusEl.textContent = 'Saved locally';
+      row.querySelectorAll('.card-fb-btn').forEach(b => b.classList.toggle('active', b === fbBtn));
+    } catch (error) {
+      if (statusEl) statusEl.textContent = error.message;
+    } finally {
+      fbBtn.disabled = false;
+    }
+  }
+});
+$('export-outcomes-btn')?.addEventListener('click', () => {
+  const payload = {
+    exported_at: new Date().toISOString(),
+    campaign_id: state?.snapshot?.campaign?.id || null,
+    save_version: state?.snapshot?.version || null,
+    outcome_summary: state?.advice?.outcome_summary || {resolved: 0, active: 0, expired: 0, by_playbook: {}, records: []},
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const safeId = String(payload.campaign_id || 'local').replace(/[^a-zA-Z0-9_-]/g, '') || 'local';
+  a.download = `stellaris-guide-outcomes-${safeId}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showNotice('Exported local outcomes JSON.', 'success');
 });
 document.querySelectorAll('#empire-category-tabs button').forEach(button => button.addEventListener('click', () => {
   empireCategory = button.dataset.category;

@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from .dlcs import detect_dlc_drift, has_dlc, parse_release_tuple
+from .game_rules import suggest_action
 from .playbooks import load_playbooks, match_playbook
 
 
@@ -16,8 +17,18 @@ def signed(value):
     return f"{value:+.1f}"
 
 
-def step(action, reason, check):
-    return {"action": action, "reason": reason, "check": check}
+def step(action, reason, check, *, ui_path=None, hotkey=None,
+         eligibility=None, tech_route_target=None):
+    item = {"action": action, "reason": reason, "check": check}
+    if ui_path:
+        item["ui_path"] = ui_path
+    if hotkey:
+        item["hotkey"] = hotkey
+    if eligibility:
+        item["eligibility"] = eligibility
+    if tech_route_target:
+        item["tech_route_target"] = tech_route_target
+    return item
 
 
 def finite_number(value):
@@ -169,7 +180,7 @@ def colony_for(snapshot, resource):
         p.get("produces", {}).get(resource, 0)))
 
 
-def resource_steps(snapshot, resource):
+def resource_steps(snapshot, resource, game_dir=""):
     planet = colony_for(snapshot, resource)
     profile = (snapshot.get("player") or {}).get("profile") or {}
     is_nomad = bool(profile.get("is_nomad"))
@@ -179,54 +190,107 @@ def resource_steps(snapshot, resource):
                 "trade": "Trade / Commercial"}[resource]
     actions = []
     runway = snapshot.get("resource_runway", {}).get(resource) or resource_runway(snapshot, resource)
-    if planet:
+    suggested = suggest_action(resource, snapshot, planet=None if is_nomad else planet, game_dir=game_dir)
+    if is_nomad:
+        actions.append(step(
+            f"Check your Arkship onboard jobs, Waylines, and Operational Reserves for {label}.",
+            "Nomadic empires gather and route resources through Arkships, Waystations, and Waylines rather than fixed colonies.",
+            "Confirm Waystation protection, Logistics Ships, and Arkship modules in game.",
+            ui_path="Outliner → Fleets → Select Arkship → Onboard Modules / Waylines",
+            hotkey="F9 (Fleet Manager) / F3 (Policies)",
+        ))
+        if suggested and suggested.get("kind") in ("edict", "policy"):
+            actions.append(step(
+                suggested["action"],
+                suggested["eligibility"]["reason"],
+                "Confirm edict/policy availability and upkeep in game.",
+                ui_path=suggested.get("ui_path"), hotkey=suggested.get("hotkey"),
+                eligibility=suggested.get("eligibility"),
+                tech_route_target=suggested.get("tech_route_target"),
+            ))
+    elif planet:
         matched_job, job_kind = _matching_job(planet, resource)
         job_label = job_kind.replace("_", " ")
-        if planet.get("free_amenities", 0) < -5 or planet.get("stability", 100) < 50:
+        rec = planet.get("recommendation") or {}
+        if (planet.get("free_amenities", 0) < -5 or planet.get("stability", 100) < 50) and rec.get("action"):
             actions.append(step(
-                planet["recommendation"]["action"],
+                rec["action"],
                 f"{planet['name']} has {signed(planet['free_amenities'])} amenities and {planet['stability']:.0f}% stability.",
-                "Confirm jobs, building eligibility and costs in the colony screen."))
+                "Confirm jobs, building eligibility and costs in the colony screen.",
+                ui_path=rec.get("ui_path"), hotkey=rec.get("hotkey"),
+                eligibility=rec.get("eligibility"), tech_route_target=rec.get("tech_route_target"),
+            ))
         open_jobs = open_job_count(planet, resource)
         if open_jobs is not None and open_jobs > 0:
             actions.append(step(
                 f"Check whether {planet['name']} can fill its open {job_label} jobs.",
                 f"The save records {open_jobs:g} allowed but unfilled job capacity; new capacity alone will not produce more {label}.",
-                "Check available workforce, job priority, stability and upkeep on this colony; workers cannot move between planets instantly."))
+                "Check available workforce, job priority, stability and upkeep on this colony; workers cannot move between planets instantly.",
+                ui_path=f"Outliner → Planets → {planet['name']} → Population → Prioritize {job_label}",
+                hotkey=f"Click {planet['name']} in Outliner",
+            ))
         elif open_jobs == 0:
             job = matched_job or {}
             if job.get("limit", 0) < job.get("capacity", 0) and job.get("filled", 0) < job.get("capacity", 0):
                 actions.append(step(
                     f"Review {planet['name']}'s {job_label} job limit before adding capacity.",
                     f"The save records {job['filled']:g} filled, {job['limit']:g} allowed and {job['capacity']:g} capacity.",
-                    "Check why the jobs are limited and whether workers and upkeep can support enabling them."))
-            else:
-                target_unit = "Arkship modules/districts or Waystation network" if is_nomad else f"{district} District or suitable building"
+                    "Check why the jobs are limited and whether workers and upkeep can support enabling them.",
+                    ui_path=f"Outliner → Planets → {planet['name']} → Population → Restore {job_label} limit",
+                    hotkey=f"Click {planet['name']} in Outliner",
+                ))
+            elif suggested:
                 actions.append(step(
-                    f"Inspect {planet['name']} for a {target_unit}.",
+                    suggested["action"],
+                    f"No usable open {job_label} jobs were recorded ({planet.get('produces', {}).get(resource, 0):.1f} {label}/mo). {suggested['eligibility']['reason']}",
+                    "Confirm district/building slot, available workers, stability, and upkeep in game.",
+                    ui_path=suggested.get("ui_path"), hotkey=suggested.get("hotkey"),
+                    eligibility=suggested.get("eligibility"),
+                    tech_route_target=suggested.get("tech_route_target"),
+                ))
+            else:
+                actions.append(step(
+                    f"Inspect {planet['name']} for a {district} District or suitable building.",
                     f"No usable open {job_label} jobs were recorded. This colony produces {planet.get('produces', {}).get(resource, 0):.1f} {label}.",
                     "Confirm build slot, unlocked option, available workers, stability, construction cost and upkeep in game."))
         else:
-            target_unit = "Arkship or Waystation" if is_nomad else f"{district} District"
-            actions.append(step(
-                f"Inspect {planet['name']}'s jobs before adding {target_unit} capacity.",
-                f"The saved job capacity is incomplete; this colony produces {planet.get('produces', {}).get(resource, 0):.1f} {label}.",
-                "Confirm filled and allowed jobs, workforce, build eligibility and upkeep in game."))
-    elif is_nomad:
-        actions.append(step(
-            f"Check your Arkship onboard jobs, Waylines, and Operational Reserves for {label}.",
-            "Nomadic empires gather and route resources through Arkships, Waystations, and Waylines rather than fixed colonies.",
-            "Confirm Waystation protection, Logistics Ships, and Arkship modules in game."))
+            if suggested:
+                actions.append(step(
+                    f"{suggested['action']} (verify open jobs first).",
+                    f"The saved job capacity is incomplete; this colony produces {planet.get('produces', {}).get(resource, 0):.1f} {label}. {suggested['eligibility']['reason']}",
+                    "Confirm filled and allowed jobs, workforce, build eligibility and upkeep in game.",
+                    ui_path=suggested.get("ui_path"), hotkey=suggested.get("hotkey"),
+                    eligibility=suggested.get("eligibility"),
+                    tech_route_target=suggested.get("tech_route_target"),
+                ))
+            else:
+                actions.append(step(
+                    f"Inspect {planet['name']}'s jobs before adding {district} District capacity.",
+                    f"The saved job capacity is incomplete; this colony produces {planet.get('produces', {}).get(resource, 0):.1f} {label}.",
+                    "Confirm filled and allowed jobs, workforce, build eligibility and upkeep in game."))
     if runway["status"] == "depleting" and runway["urgency"] == "urgent":
+        market_action = (
+            "Sell surplus resources in the Market to raise a temporary Trade buffer."
+            if resource == "trade" else
+            f"Buy a temporary {label} buffer in the in-game Market."
+        )
+        market_path = ("F4 → Market → Sell Surplus for Trade" if resource == "trade"
+                       else f"F4 → Market → Buy {label.title()}")
         actions.insert(0, step(
-            f"Check a temporary {label} buffer in the in-game Market.",
+            market_action,
             f"Saved stock {runway['stock']:,.1f}, net {signed(runway['net'])}/month: about {runway['months']:g} months at this rate.",
-            "Check current Market price, Trade balance and market fee (30% base); a purchase does not repair the monthly deficit."))
+            "Check current Market price, Trade balance and market fee (30% base); a purchase does not repair the monthly deficit.",
+            ui_path=market_path,
+            hotkey="F4",
+        ))
     elif runway["status"] == "depleting":
         actions.append(step(
             f"Plan a gradual {label} production or upkeep fix.",
             f"Saved stock {runway['stock']:,.1f}, net {signed(runway['net'])}/month: about {runway['months']:g} months at this rate.",
-            "Check the next autosave and in-game resource breakdown; saved rates can change."))
+            "Check the next autosave and in-game resource breakdown; saved rates can change.",
+            ui_path="F4 (Economy) / F3 → Edicts (Subsidies)",
+            hotkey="F4 / F3",
+        ))
     return actions[:3] or [step(f"Inspect the {label} breakdown in game.",
                               "No suitable colony details were readable.",
                               "Do not order a build until eligibility is confirmed.")]
@@ -507,7 +571,7 @@ def build_campaign_benchmark(snapshot: dict) -> dict:
     }
 
 
-def make_plan(snapshot, history, stored=None):
+def make_plan(snapshot, history, stored=None, game_dir=""):
     player = snapshot["player"]
     profile = player.get("profile") or {}
     net = player["net"]
@@ -546,7 +610,7 @@ def make_plan(snapshot, history, stored=None):
                      else f"Plan {label} recovery")
             goals.append(goal(f"deficit:{resource}", title, detail,
                               year + 3, f"net:{resource}", value, minimum,
-                              resource_steps(snapshot, resource)))
+                              resource_steps(snapshot, resource, game_dir=game_dir)))
             if runway["urgency"] == "urgent":
                 alerts.append({"title": f"{label.title()} stock risk", "detail": detail})
     drift = detect_dlc_drift(snapshot, history)
@@ -578,17 +642,21 @@ def make_plan(snapshot, history, stored=None):
     if alloys < 25:
         goals.append(goal("grow:alloys", "Grow alloy income",
                           f"Raise monthly alloys from {signed(alloys)} toward +25 before major fleet orders.",
-                          year + 5, "net:alloys", alloys, 25, resource_steps(snapshot, "alloys")))
+                          year + 5, "net:alloys", alloys, 25,
+                          resource_steps(snapshot, "alloys", game_dir=game_dir)))
     else:
         power = player.get("military", 0)
         target = max(3000, int(power * 1.5))
         goals.append(goal("fleet", "Build a credible fleet",
                           f"Use {signed(alloys)} monthly alloys to work toward roughly {target:,} fleet power.",
                           year + 5, "military", power, target, fleet_steps(snapshot)))
-    urgent = [p for p in snapshot.get("planets", [])
-              if p.get("recommendation", {}).get("level") == "urgent"]
+    urgent = ([] if profile.get("is_nomad") else [
+        p for p in snapshot.get("planets", [])
+        if p.get("recommendation", {}).get("level") == "urgent"
+    ])
     if urgent:
         planet = urgent[0]
+        rec = planet["recommendation"]
         use_stability = planet.get("free_amenities", 0) >= 0 and planet.get("stability", 100) < 50
         metric_name = f"stability:{planet['id']}" if use_stability else f"amenities:{planet['id']}"
         metric_current = planet["stability"] if use_stability else planet["free_amenities"]
@@ -596,9 +664,11 @@ def make_plan(snapshot, history, stored=None):
         goals.append(goal(f"colony:{planet['id']}", f"Stabilize {planet['name']}",
                           f"Address its {signed(planet['free_amenities'])} amenities and {planet['stability']:.0f}% stability.",
                           year + 3, metric_name, metric_current, metric_target,
-                          [step(planet["recommendation"]["action"],
-                                planet["recommendation"]["reason"],
-                                "Confirm jobs and building eligibility in game.")]))
+                          [step(rec["action"], rec["reason"],
+                                "Confirm jobs and building eligibility in game.",
+                                ui_path=rec.get("ui_path"), hotkey=rec.get("hotkey"),
+                                eligibility=rec.get("eligibility"),
+                                tech_route_target=rec.get("tech_route_target"))]))
         for item in urgent[:2]:
             alerts.append({"title": item["name"], "detail": item["recommendation"]["reason"]})
     tense = sorted((c for c in snapshot.get("contacts", [])
@@ -638,10 +708,19 @@ def make_plan(snapshot, history, stored=None):
     # progress for Cygnus snapshots that provide a stable campaign identity.
     campaign = (snapshot.get("campaign", {}).get("id") or
                 (str(Path(snapshot["path"]).parent) if snapshot.get("path") else ""))
+    current_date = str(snapshot.get("date") or "")
+    current_date_tuple = game_date(current_date)
+    active_keys = set()
     for item in goals:
         store_key = f"{campaign}|{item['key']}"
+        active_keys.add(store_key)
         old = stored.get(store_key) if stored is not None else None
-        if old and old.get("campaign") == campaign and old.get("target", 0) > old.get("baseline", 0):
+        reuse_old = bool(
+            old and old.get("campaign") == campaign
+            and old.get("target", 0) > old.get("baseline", 0)
+            and old.get("status", "active") == "active"
+        )
+        if reuse_old:
             item["target"], item["due"], baseline = old["target"], old["due"], old["baseline"]
         else:
             metric = item["metric"]
@@ -658,14 +737,81 @@ def make_plan(snapshot, history, stored=None):
                 baseline = item["current"]
             if stored is not None:
                 stored[store_key] = {"campaign": campaign, "baseline": baseline,
-                                     "target": item["target"], "due": item["due"]}
+                                     "target": item["target"], "due": item["due"],
+                                     "goal_key": item["key"], "start_date": current_date,
+                                     "resolved_date": None, "status": "active"}
         gap = item["target"] - baseline
         percent = max(0, min(100, round(100 * (item["current"] - baseline) / gap))) if gap > 0 else 0
+        if stored is not None and store_key in stored:
+            entry = stored[store_key]
+            entry.setdefault("goal_key", item["key"])
+            entry.setdefault("start_date", current_date)
+            if item.get("playbook"):
+                entry["playbook_id"] = item["playbook"]["id"]
+                entry["playbook_rev"] = item["playbook"]["revision"]
+            if percent >= 100:
+                entry["status"] = "resolved"
+                entry["resolved_date"] = current_date
+            elif year and entry.get("due") and year > entry["due"]:
+                entry["status"] = "expired"
+            else:
+                entry["status"] = "active"
+            entry["last_seen_date"] = current_date
+            entry["delta"] = round(float(item["current"]) - float(baseline), 1)
         item["progress"] = {"baseline": baseline, "current": item["current"],
                             "target": item["target"], "percent": percent,
                             "label": (f"{signed(item['current'])} / {signed(item['target'])}"
                                       if item["metric"].startswith("net:") else
                                       f"{item['current']:,.0f} / {item['target']:,.0f}")}
+    outcome_summary = _update_outcome_summary(stored, campaign, active_keys, current_date, current_date_tuple, year)
     return {"goals": goals[:5], "goal_catalog": goals, "alerts": alerts[:4],
             "window": f"{year + 5}–{year + 10}" if year else "Next 5–10 years",
-            "benchmark": build_campaign_benchmark(snapshot)}
+            "benchmark": build_campaign_benchmark(snapshot),
+            "outcome_summary": outcome_summary}
+
+
+def _update_outcome_summary(stored, campaign, active_keys, current_date, current_date_tuple, year):
+    """Evaluate local autosave outcomes (active/resolved/expired) for this campaign."""
+    summary = {"resolved": 0, "active": 0, "expired": 0, "by_playbook": {}, "records": []}
+    if not isinstance(stored, dict) or not campaign:
+        return summary
+    campaign_keys = [k for k, v in stored.items() if isinstance(v, dict) and v.get("campaign") == campaign]
+    for key in campaign_keys:
+        entry = stored[key]
+        status = entry.get("status", "active")
+        start_tuple = game_date(entry.get("start_date"))
+        if key not in active_keys and status == "active":
+            if current_date_tuple and start_tuple and current_date_tuple > start_tuple:
+                entry["status"] = "resolved"
+                entry["resolved_date"] = current_date
+                status = "resolved"
+        elif status == "active" and year and entry.get("due") and year > entry["due"]:
+            entry["status"] = "expired"
+            status = "expired"
+        if status in ("resolved", "active", "expired"):
+            summary[status] += 1
+        pb_id = entry.get("playbook_id")
+        if pb_id:
+            bucket = summary["by_playbook"].setdefault(pb_id, {"active": 0, "resolved": 0, "expired": 0})
+            if status in bucket:
+                bucket[status] += 1
+        summary["records"].append({
+            "goal_key": entry.get("goal_key") or key.split("|", 1)[-1],
+            "playbook_id": pb_id, "status": status,
+            "start_date": entry.get("start_date"), "resolved_date": entry.get("resolved_date"),
+            "delta": entry.get("delta"),
+        })
+    if len(campaign_keys) > 50:
+        inactive = [k for k in campaign_keys if k not in active_keys]
+        to_evict = inactive[:len(campaign_keys) - 50]
+        if len(to_evict) < len(campaign_keys) - 50:
+            remaining = [k for k in campaign_keys if k not in to_evict and k not in active_keys]
+            to_evict.extend(remaining[:len(campaign_keys) - 50 - len(to_evict)])
+        for stale_key in to_evict:
+            stored.pop(stale_key, None)
+    if len(stored) > 200:
+        global_evict = [k for k in list(stored) if k not in active_keys][:len(stored) - 200]
+        for stale_key in global_evict:
+            stored.pop(stale_key, None)
+    summary["records"] = summary["records"][-20:]
+    return summary

@@ -68,6 +68,13 @@ def load_playbooks(path=PLAYBOOK_FILE):
                 not isinstance(record["required_dlcs"], list)
                 or not all(isinstance(item, str) for item in record["required_dlcs"])):
             raise ValueError("Invalid playbook DLC requirements")
+        if "ui_paths" in record and (
+                not isinstance(record["ui_paths"], dict)
+                or not set(record["ui_paths"]) <= {"default", "gestalt", "hive", "machine", "nomad"}
+                or not all(isinstance(v, str) and 1 <= len(v) <= 220 for v in record["ui_paths"].values())):
+            raise ValueError("Invalid playbook ui_paths")
+        if "hotkey" in record and (not isinstance(record["hotkey"], str) or len(record["hotkey"]) > 64):
+            raise ValueError("Invalid playbook hotkey")
         if record["applies_to"] == "deficit" and (
                 not isinstance(record.get("resources"), list)
                 or not set(record["resources"]) <= DEFICIT_RESOURCES):
@@ -158,4 +165,18 @@ def match_playbook(record, snapshot, goal):
         result["required_dlcs"] = required_dlcs
     if record.get("base_game_alternative"):
         result["base_game_alternative"] = record["base_game_alternative"]
+    ui_paths = record.get("ui_paths") or {}
+    if ui_paths:
+        profile = (snapshot.get("player") or {}).get("profile") or {}
+        resolved_path = (
+            (ui_paths.get("nomad") if profile.get("is_nomad") else None)
+            or (ui_paths.get("machine") if profile.get("is_machine") else None)
+            or (ui_paths.get("hive") if profile.get("is_hive") else None)
+            or (ui_paths.get("gestalt") if profile.get("is_gestalt") else None)
+            or ui_paths.get("default")
+        )
+        if resolved_path:
+            result["ui_path"] = resolved_path
+    if record.get("hotkey"):
+        result["hotkey"] = record["hotkey"]
     return result

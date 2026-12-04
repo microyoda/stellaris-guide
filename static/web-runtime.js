@@ -421,19 +421,36 @@
           }
           attachment = {name: name.slice(0, 120), type: String(att.type || 'application/octet-stream').slice(0, 80), data_base64: b64};
         }
+        const allowedReasons = new Set(['', 'helpful', 'incorrect', 'unclear', 'too_generic', 'missing_context', 'not_clickable', 'wrong_for_profile']);
+        const allowedViews = new Set(['main', 'planets', 'empires', 'tech', 'ships']);
+        const reason = String(body.reason || '').slice(0, 80);
+        if (!allowedReasons.has(reason)) throw new Error('Choose a listed feedback reason.');
+        const cardKey = String(body.card_key || '').trim().slice(0, 64);
+        if (cardKey && !/^[a-z][a-z0-9_:-]{0,63}$/.test(cardKey)) throw new Error('Invalid card reference.');
+        const playbookId = String(body.playbook_id || '').trim().slice(0, 64);
+        if (playbookId && !/^[a-z][a-z0-9-]{0,63}$/.test(playbookId)) throw new Error('Invalid playbook reference.');
+        const rawRev = body.playbook_rev;
+        const playbookRev = Number.isInteger(rawRev) && rawRev >= 1 && rawRev <= 999 ? rawRev : null;
         const record = {
           rating: body.rating,
-          reason: String(body.reason || '').slice(0, 80),
+          reason,
           comment: String(body.comment || '').slice(0, 1000),
-          view: String(body.view || 'main').slice(0, 40),
+          view: allowedViews.has(body.view) ? body.view : 'main',
+          card_key: cardKey,
+          playbook_id: playbookId,
+          playbook_rev: playbookRev,
           app_version: String(currentState?.app_version || '1.7.0-web').slice(0, 40),
           game_version: String(snapshot?.version || 'Unknown').slice(0, 80),
           attachment_name: attachment ? attachment.name : '',
           created_at: Date.now() / 1000,
         };
-        const existing = readStore(STORAGE.feedback, []);
+        const rawExisting = readStore(STORAGE.feedback, []);
+        const existing = Array.isArray(rawExisting) ? rawExisting : [];
         existing.push(record);
         writeStore(STORAGE.feedback, existing.slice(-100));
+        if (body.local_only) {
+          return {ok: true, local_only: true, message: 'Feedback saved locally in this browser.'};
+        }
 
         const rawEndpoint = window.STELLARIS_FEEDBACK_ENDPOINT !== undefined ? window.STELLARIS_FEEDBACK_ENDPOINT : FEEDBACK_ENDPOINT;
         const endpoint = String(rawEndpoint || '').trim();
@@ -737,6 +754,84 @@
     },
   };
 
+  function renderDlcCheckboxes() {
+    const list = document.getElementById('web-dlc-list');
+    if (!list || !demoBundle?.dlcs) return;
+    const active = new Set(currentDemoDlcs || []);
+    const featured = ['nomads', 'willpower', 'apocalypse', 'overlord', 'biogenesis', 'nemesis', 'federations', 'first_contact', 'grand_archive', 'megacorp', 'ancient_relics', 'machine_age'];
+    const items = demoBundle.dlcs.filter(d => featured.includes(d.id));
+    const groupLabels = {
+      playstyle: 'Playstyle & Origins',
+      diplomacy: 'Diplomacy, Vassals & Council',
+      war_crisis: 'War & Crisis',
+      exploration: 'Exploration & Events',
+    };
+    const grouped = ['playstyle', 'diplomacy', 'war_crisis', 'exploration'].map(groupKey => {
+      const groupItems = items.filter(d => (d.group || 'exploration') === groupKey);
+      if (!groupItems.length) return '';
+      return `<div class="web-dlc-group"><span class="web-dlc-group-title">${esc(groupLabels[groupKey])}</span><div class="web-dlc-group-chips">${groupItems.map(dlc =>
+        `<label class="web-dlc-chip" title="${esc(dlc.impact || dlc.name)}"><input type="checkbox" value="${esc(dlc.id)}" ${active.has(dlc.id) ? 'checked' : ''}><span>${esc(dlc.name)}</span></label>`
+      ).join('')}</div></div>`;
+    }).join('');
+    list.innerHTML = grouped;
+    list.querySelectorAll('input[type="checkbox"]').forEach(box => {
+      box.addEventListener('change', async () => {
+        const checked = [...list.querySelectorAll('input:checked')].map(el => el.value);
+        currentDemoDlcs = checked;
+        try {
+          await selectDemo(currentDemoPreset, checked);
+        } catch (err) {
+          reportError(`Could not update demo DLCs: ${err.message}`);
+        }
+      });
+    });
+  }
+
+  function renderDemoCardsAndSpotlight() {
+    const cardsWrap = document.getElementById('web-demo-cards');
+    const spotWrap = document.getElementById('web-demo-spotlight');
+    const bridgeWrap = document.getElementById('web-real-save-bridge');
+    const isDemo = Boolean(currentState?.demo_preset);
+    if (cardsWrap) cardsWrap.hidden = !isDemo;
+    if (spotWrap) spotWrap.hidden = !isDemo;
+    if (bridgeWrap) bridgeWrap.hidden = !isDemo;
+    if (!isDemo || !demoBundle?.presets?.length) return;
+    const activeId = currentState.demo_preset;
+    if (cardsWrap) {
+      cardsWrap.innerHTML = demoBundle.presets.map(preset => {
+        const tags = (preset.tags || []).map(tag => `<span class="demo-tag">${esc(tag)}</span>`).join('');
+        return `<button type="button" class="web-demo-card ${preset.id === activeId ? 'active' : ''}" data-demo-preset="${esc(preset.id)}" aria-pressed="${preset.id === activeId}">
+          <div class="demo-card-head"><strong>${esc(preset.label)}</strong></div>
+          <div class="demo-card-tags">${tags}</div>
+          <small>${esc(preset.description || '')}</small>
+        </button>`;
+      }).join('');
+      cardsWrap.querySelectorAll('[data-demo-preset]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          folderHandle = null;
+          try {
+            await selectDemo(btn.dataset.demoPreset, null);
+            renderDlcCheckboxes();
+          } catch (err) {
+            reportError(`Could not load demo preset: ${err.message}`);
+          }
+        });
+      });
+    }
+    const activePreset = demoBundle.presets.find(p => p.id === activeId);
+    if (spotWrap && activePreset) {
+      const jumps = (activePreset.spotlights || []).map(item =>
+        `<button type="button" class="spotlight-btn" data-spotlight-view="${esc(item.view)}">${esc(item.label)} →</button>`
+      ).join('');
+      spotWrap.innerHTML = `<span class="spotlight-copy"><strong>Try in this demo:</strong> ${esc(activePreset.description || '')}</span><div class="spotlight-actions">${jumps}</div>`;
+      spotWrap.querySelectorAll('[data-spotlight-view]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (typeof window.StellarisSetView === 'function') window.StellarisSetView(btn.dataset.spotlightView);
+        });
+      });
+    }
+  }
+
   function updateWebBar() {
     const bar = document.getElementById('web-mode-bar');
     if (!bar) return;
@@ -745,6 +840,7 @@
     if (dlcWrap) dlcWrap.hidden = !isDemo;
     const presetSel = document.getElementById('web-demo-select');
     if (presetSel && currentState?.demo_preset) presetSel.value = currentState.demo_preset;
+    renderDemoCardsAndSpotlight();
     const watchBtn = document.getElementById('web-watch-folder');
     if (watchBtn) {
       watchBtn.textContent = folderHandle ? `Watching: ${folderHandle.name}` : 'Watch Save Folder';
@@ -782,13 +878,17 @@
           <button id="web-clear-art" class="web-btn" type="button" hidden title="Switch back to built-in SVG emblems">×</button>
           <select id="web-demo-select" class="web-select" aria-label="Try demo campaign">
             <option value="une-452">Demo: UNE 4.5.2 Settled</option>
+            <option value="gestalt-452">Demo: Machine Gestalt 4.5.2</option>
             <option value="nomads-452">Demo: Nomads 4.5.2 Arkships</option>
             <option value="willpower-460">Demo: Willpower 4.6 Ideologies</option>
           </select>
         </div>
       </div>
+      <div id="web-demo-cards" class="web-demo-cards" aria-label="Choose a demo campaign scenario"></div>
+      <div id="web-demo-spotlight" class="web-demo-spotlight"></div>
+      <div id="web-real-save-bridge" class="web-real-save-bridge">Demos preview how advice adapts by playstyle. Drop your own <strong>.sav</strong> file anytime — version, DLCs, Settled/Nomad, and Gestalt/Individualist profiles are detected automatically (100% local).</div>
       <details id="web-dlc-panel" class="web-dlc-panel">
-        <summary>Demo DLC selector · test how advice adapts to owned DLCs</summary>
+        <summary>Demo DLC selector · test how advice adapts to owned DLCs (real saves detect DLCs automatically)</summary>
         <div id="web-dlc-list" class="web-dlc-list"></div>
       </details>
     `;
@@ -898,28 +998,6 @@
         reportError(`Could not load demo preset: ${err.message}`);
       }
     });
-
-    function renderDlcCheckboxes() {
-      const list = document.getElementById('web-dlc-list');
-      if (!list || !demoBundle?.dlcs) return;
-      const active = new Set(currentDemoDlcs || []);
-      const featured = ['nomads', 'willpower', 'apocalypse', 'overlord', 'biogenesis', 'nemesis', 'federations', 'first_contact', 'grand_archive', 'megacorp', 'ancient_relics', 'machine_age'];
-      const items = demoBundle.dlcs.filter(d => featured.includes(d.id));
-      list.innerHTML = items.map(dlc =>
-        `<label class="web-dlc-chip"><input type="checkbox" value="${esc(dlc.id)}" ${active.has(dlc.id) ? 'checked' : ''}><span>${esc(dlc.name)}</span></label>`
-      ).join('');
-      list.querySelectorAll('input[type="checkbox"]').forEach(box => {
-        box.addEventListener('change', async () => {
-          const checked = [...list.querySelectorAll('input:checked')].map(el => el.value);
-          currentDemoDlcs = checked;
-          try {
-            await selectDemo(currentDemoPreset, checked);
-          } catch (err) {
-            reportError(`Could not update demo DLCs: ${err.message}`);
-          }
-        });
-      });
-    }
 
     ensureDemoLoaded().then(() => {
       renderDlcCheckboxes();

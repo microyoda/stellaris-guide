@@ -347,6 +347,42 @@ def extract_script_dlc_requirements(script_block: str) -> list[str]:
     return list(dict.fromkeys(item for item in found if item and item != "unknown"))
 
 
+DLC_IMPACT: dict[str, tuple[str, str]] = {
+    "utopia": ("base", "Megastructures, Hive Minds, Habitats & Ascension Paths (base game 4.5+)."),
+    "synthetic_dawn": ("base", "Machine Intelligence Gestalt empires & robotic uprisings (base game 4.5+)."),
+    "humanoids": ("base", "Humanoid civics, Masterful Crafters & Clone Army origin (base game 4.5+)."),
+    "nomads": ("playstyle", "Fleet-based Nomadic empires with mobile Arkships, Waystations & Waylines."),
+    "willpower": ("diplomacy", "4.6+ Ideologies, Galactic Halls, Influence upkeep & Force of Will perk."),
+    "biogenesis": ("playstyle", "Biological shipsets (Mauler/Weaver/Harbinger/Stinger) & organic growth paths."),
+    "machine_age": ("playstyle", "Individualist Machines, Cybernetic/Synthetic paths & Cosmogenesis crisis."),
+    "megacorp": ("playstyle", "Corporate authority, Branch Offices, Ecumenopoleis & Caravaneers."),
+    "overlord": ("diplomacy", "Specialist Vassals (Bulwark/Scholarium/Prospectorium), Hyper Relays & Orbital Rings."),
+    "federations": ("diplomacy", "Expanded Federation types, Juggernauts & Galactic Community resolutions."),
+    "galactic_paragons": ("diplomacy", "Council agendas, Paragon leaders & veteran leader classes."),
+    "apocalypse": ("war_crisis", "Titans, Colossus planet-killers, Marauders & the Great Khan."),
+    "nemesis": ("war_crisis", "Galactic Custodian/Imperium, Become the Crisis & deeper Espionage ops."),
+    "first_contact": ("exploration", "Cloaking tech, pre-FTL diplomacy & Payback/Broken Shackles origins."),
+    "ancient_relics": ("exploration", "Archaeology sites, Relics, Minor Artifacts & Precursor chains."),
+    "grand_archive": ("exploration", "Specimen collections, Vivarium & recruitable Space Fauna fleets."),
+    "astral_planes": ("exploration", "Astral Rifts, Astral Actions & dimensional narrative chains."),
+    "distant_stars": ("exploration", "L-Cluster / L-Gates, anomalies & new Leviathans."),
+    "leviathans": ("exploration", "Spaceborne Leviathans, Enclaves & War in Heaven."),
+    "cosmic_storms": ("exploration", "Galactic weather storms, storm-tech & storm-themed civics."),
+    "shadows_of_the_shroud": ("playstyle", "Expanded Shroud patrons, Psionic paths & Shroud events."),
+    "plantoids": ("playstyle", "Plantoid traits, Catalytic Processing & Idyllic Bloom."),
+    "lithoids": ("playstyle", "Mineral-eating Lithoid species & Calamitous Birth origin."),
+    "necroids": ("playstyle", "Necrophage origin, Reanimators & Memorialists civics."),
+    "aquatics": ("playstyle", "Ocean Paradise, Hydrocentric perk & Anglers civic."),
+    "toxoids": ("playstyle", "Knights of the Toxic God, Overtuned & Mutagenic Spas."),
+    "infernals": ("playstyle", "Volcanic/Infernal species traits & heat-adapted civics."),
+}
+
+
+def dlc_meta(dlc_id: str) -> tuple[str, str]:
+    canonical = normalize_dlc_id(dlc_id)
+    return DLC_IMPACT.get(canonical, ("exploration", "Optional expansion mechanics; verify details in game."))
+
+
 def active_dlcs(saved_labels: list[str] | None, save_version: str | None = None) -> dict:
     """Summarize active DLCs from a save's `required_dlcs` and version baseline."""
     base_ids = [entry["id"] for entry in DLC_CATALOG
@@ -358,7 +394,8 @@ def active_dlcs(saved_labels: list[str] | None, save_version: str | None = None)
             "saved_ids": [],
             "base_included_ids": base_ids,
             "unknown_labels": [],
-            "display": [{"id": key, "name": dlc_display_name(key), "source": "base_game"}
+            "display": [{"id": key, "name": dlc_display_name(key), "source": "base_game",
+                         "group": dlc_meta(key)[0], "impact": dlc_meta(key)[1]}
                         for key in base_ids],
         }
     saved_ids: list[str] = []
@@ -373,7 +410,9 @@ def active_dlcs(saved_labels: list[str] | None, save_version: str | None = None)
     display = []
     for key in active_ids:
         source = "base_game" if key in base_ids and key not in saved_ids else "save"
-        display.append({"id": key, "name": dlc_display_name(key), "source": source})
+        group, impact = dlc_meta(key)
+        display.append({"id": key, "name": dlc_display_name(key), "source": source,
+                        "group": group, "impact": impact})
     return {
         "known": True,
         "active_ids": active_ids,

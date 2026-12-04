@@ -14,8 +14,8 @@ from pathlib import Path
 import time
 
 from .advice import answer_question, make_advice
-from .dlcs import DLC_CATALOG, active_dlcs, dlc_display_name, dlc_status_list, normalize_dlc_id
-from .saves import parse_save_bytes, pretty_tech
+from .dlcs import DLC_CATALOG, active_dlcs, dlc_display_name, dlc_meta, dlc_status_list, normalize_dlc_id
+from .saves import parse_save_bytes, planet_recommendation, pretty_tech
 
 APP_VERSION = "1.7.0-web"
 TECH_GRAPH_FILE = Path(__file__).with_name("tech_graph.json")
@@ -321,7 +321,12 @@ def _demo_presets() -> dict[str, dict]:
     return {
         "une-452": {
             "label": "UNE Settled (4.5.2 Cygnus)",
-            "description": "Balanced early-mid campaign with a food/trade watch and an unstable colony.",
+            "description": "Balanced early-mid campaign with a food/trade deficit, an unstable colony, and a hostile neighbor.",
+            "tags": ["Individualist", "Settled", "4.5.2", "First Tour"],
+            "spotlights": [
+                {"label": "Fix unstable colony (Planets)", "view": "planets"},
+                {"label": "Compare hostile neighbor (Empires)", "view": "empires"},
+            ],
             "default_dlcs": ["Apocalypse", "Overlord", "Nemesis"],
             "snapshot": {
                 "path": "demo/une-2277.sav", "filename": "autosave_2277.10.01.sav", "modified": 1760000000.0,
@@ -430,8 +435,13 @@ def _demo_presets() -> dict[str, dict]:
             },
         },
         "nomads-452": {
-            "label": "Nomads Arkship Fleet (4.5.2 + Nomads)",
-            "description": "Mobile Arkship empire showing Waystation/Arkship policies and Nomad fleet playbook.",
+            "label": "Nomads Arkships (4.5.2 Cygnus)",
+            "description": "Fleet-based Nomadic empire with mobile Arkships, Waystations, and zero fixed colonies.",
+            "tags": ["Nomadic", "Arkships", "4.5.2"],
+            "spotlights": [
+                {"label": "See Nomad Fleet Focus (Planets)", "view": "planets"},
+                {"label": "Check Arkship Policies (Ships)", "view": "ships"},
+            ],
             "default_dlcs": ["Nomads", "First Contact Story Pack"],
             "snapshot": {
                 "path": "demo/nomads-2264.sav", "filename": "autosave_2264.06.01.sav", "modified": 1760000100.0,
@@ -467,7 +477,16 @@ def _demo_presets() -> dict[str, dict]:
                         "uses_food": True, "ideology_active": None,
                     },
                 },
-                "contacts": [],
+                "contacts": [
+                    {"id": 4, "name": "Khell'Zen Trade League", "kind": "default", "personality": "federation_builders", "military": 2900,
+                     "economy": 1520, "technology": 910, "opinion": 62, "intel": 58.0,
+                     "spy_network": False, "wars": [], "relation": {"hostile": False, "embassy": True},
+                     "hidden": {"stock": {"alloys": 980}, "net": {"alloys": 31.0}}},
+                    {"id": 5, "name": "Vurxac Marauder Clans", "kind": "default", "personality": "honorbound_warriors", "military": 4350,
+                     "economy": 1240, "technology": 780, "opinion": -64, "intel": 34.0,
+                     "spy_network": True, "wars": [], "relation": {"hostile": True, "embassy": False},
+                     "hidden": {"stock": {"alloys": 1620}, "net": {"alloys": 52.0}}},
+                ],
                 "policies": {
                     "fleet_doctrine": "ambush",
                     "weapon_preference": "weapon_preference_explosive",
@@ -506,7 +525,12 @@ def _demo_presets() -> dict[str, dict]:
         },
         "willpower-460": {
             "label": "Willpower Ideologies (4.6 Corona Borealis)",
-            "description": "4.6 save demonstrating Willpower Ideology upkeep alert, Galactic Administration priority, and automatic 4.5 playbook recheck gate.",
+            "description": "4.6 save showing Willpower Ideology Influence upkeep, 5th Council slot tech, Bio-Mauler fleet, and automatic 4.5 playbook recheck.",
+            "tags": ["4.6.0", "Ideologies", "Bio-Ships"],
+            "spotlights": [
+                {"label": "Check 4.6 Tech Priorities (Tech)", "view": "tech"},
+                {"label": "Inspect Bio-Mauler Fleet (Ships)", "view": "ships"},
+            ],
             "default_dlcs": ["Willpower", "Overlord", "BioGenesis"],
             "snapshot": {
                 "path": "demo/willpower-2285.sav", "filename": "autosave_2285.01.01.sav", "modified": 1760000200.0,
@@ -542,7 +566,16 @@ def _demo_presets() -> dict[str, dict]:
                         "uses_food": True, "ideology_active": True,
                     },
                 },
-                "contacts": [],
+                "contacts": [
+                    {"id": 6, "name": "Rax'Thalak Mandate", "kind": "default", "personality": "evangelizing_zealots", "military": 5400,
+                     "economy": 2280, "technology": 1410, "opinion": -58, "intel": 48.0,
+                     "spy_network": True, "wars": [], "relation": {"hostile": True, "embassy": False},
+                     "hidden": {"stock": {"alloys": 1900}, "net": {"alloys": 64.0}}},
+                    {"id": 7, "name": "Sovereign Ik-Nur-Val Enclave", "kind": "default", "personality": "erudite_explorers", "military": 3900,
+                     "economy": 1950, "technology": 1690, "opinion": 74, "intel": 65.0,
+                     "spy_network": False, "wars": [], "relation": {"hostile": False, "embassy": True},
+                     "hidden": {"stock": {"alloys": 1150}, "net": {"alloys": 39.0}}},
+                ],
                 "policies": {"fleet_doctrine": "strike_wing", "weapon_preference": "weapon_preference_energy"},
                 "flag": {"icon_category": "ornate", "icon_file": "flag_ornate_1.dds", "background_file": "00_solid.dds", "colors": ["gold", "purple", "null"]},
                 "planets": [
@@ -579,12 +612,116 @@ def _demo_presets() -> dict[str, dict]:
                 },
             },
         },
+        "gestalt-452": {
+            "label": "Machine Gestalt (4.5.2 Cygnus)",
+            "description": "Machine Intelligence save with zero Consumer Goods/Food needs, Maintenance Drone colony triage, and Mineral deficit recovery.",
+            "tags": ["Gestalt", "Machine", "Settled", "4.5.2"],
+            "spotlights": [
+                {"label": "Check Maintenance Drone Fix (Planets)", "view": "planets"},
+                {"label": "Compare Organic Rivals (Empires)", "view": "empires"},
+            ],
+            "default_dlcs": ["The Machine Age", "Overlord"],
+            "snapshot": {
+                "path": "demo/gestalt-2268.sav", "filename": "autosave_2268.04.01.sav", "modified": 1760000100.0,
+                "version": "Cygnus v4.5.2", "date": "2268.04.01", "empire": "Axiom Continuum",
+                "campaign": {
+                    "id": "demo452ges000004", "player_country_id": 0,
+                    "save_version": "Cygnus v4.5.2", "save_date": "2268.04.01",
+                    "required_dlcs": ["The Machine Age", "Overlord"],
+                    "mods": [],
+                    "installed": {"version": None, "checksum": None, "version_match": "unknown",
+                                  "playset_mods": None, "mod_match": "unknown"},
+                },
+                "player": {
+                    "id": 0, "military": 3400, "economy": 1680, "technology": 1190,
+                    "naval_used": 54, "naval_capacity": None, "starbase_used": 6, "starbase_capacity": 7,
+                    "empire_size": 152, "colonies": 3,
+                    "stock": {"energy": 2850.0, "minerals": 620.0, "food": 0.0,
+                              "consumer_goods": 0.0, "alloys": 1180.0, "unity": 2900.0,
+                              "influence": 710.0, "trade": 410.0},
+                    "net": {"energy": 56.0, "minerals": -22.0, "food": 0.0,
+                            "consumer_goods": 0.0, "alloys": 41.0, "unity": 74.0,
+                            "influence": 3.8, "trade": 14.0},
+                    "stock_known": {k: True for k in ("energy", "minerals", "food", "consumer_goods", "alloys", "unity", "influence", "trade")},
+                    "net_known": {k: True for k in ("energy", "minerals", "food", "consumer_goods", "alloys", "unity", "influence", "trade")},
+                    "research": {"physics": 148.0, "society": 122.0, "engineering": 166.0},
+                    "profile": {
+                        "authority": "auth_machine_intelligence", "origin": "origin_default",
+                        "civics": ["civic_machine_builder", "civic_machine_predictive_analysis"],
+                        "ethics": ["ethic_gestalt_consciousness"],
+                        "traditions": ["tr_synchronicity_adopt", "tr_discovery_adopt"],
+                        "ascension_perks": ["ap_technological_ascendancy"],
+                        "species_class": "MACHINE", "profile_confidence": "verified",
+                        "detected_by": ["authority", "ethics", "origin", "species"],
+                        "is_hive": False, "is_machine": True, "is_gestalt": True,
+                        "is_megacorp": False, "is_nomad": False, "is_wilderness": False,
+                        "shipset_kind": "mechanical", "uses_consumer_goods": False,
+                        "uses_food": False, "ideology_active": None,
+                    },
+                },
+                "contacts": [
+                    {"id": 8, "name": "Baviir Star Directorate", "kind": "default", "personality": "democratic_crusaders", "military": 3750,
+                     "economy": 1510, "technology": 1080, "opinion": -62, "intel": 46.0,
+                     "spy_network": True, "wars": [], "relation": {"hostile": True, "embassy": False},
+                     "hidden": {"stock": {"alloys": 1320}, "net": {"alloys": 44.0}}},
+                    {"id": 9, "name": "Tebrid Consensus", "kind": "default", "personality": "erudite_explorers", "military": 2600,
+                     "economy": 1390, "technology": 1240, "opinion": 48, "intel": 61.0,
+                     "spy_network": False, "wars": [], "relation": {"hostile": False, "embassy": True},
+                     "hidden": {"stock": {"alloys": 890}, "net": {"alloys": 29.0}}},
+                ],
+                "policies": {"fleet_doctrine": "rapid_deployment", "weapon_preference": "weapon_preference_energy"},
+                "flag": {"icon_category": "blocky", "icon_file": "blocky_1.dds", "background_file": "00_solid.dds", "colors": ["cyan", "black", "null"]},
+                "planets": [
+                    {
+                        "id": 1, "planet_id": 21, "name": "Central Nexus", "system": "Axiom", "class": "Machine", "class_key": "pc_machine",
+                        "size": 20, "size_known": True, "designation": "Empire Capital", "designation_key": "col_capital",
+                        "stability": 76.0, "crime": 0.0, "pops": 46.0, "free_housing": 7.0, "free_amenities": 9.0,
+                        "jobs": [{"type": "mining_drone", "filled": 6.0, "capacity": 6.0, "limit": 6.0, "disabled": False}],
+                        "districts": 11, "buildings": 6, "produces": {"minerals": 42.0, "alloys": 28.0}, "upkeep": {"minerals": 20.0}, "profits": {"minerals": 22.0, "alloys": 28.0},
+                        "recommendation": {"level": "stable", "title": "No urgent build", "action": "Let the colony grow and revisit when a job, housing or amenity warning appears.", "reason": "Housing, amenities and stability are currently comfortable."},
+                        "job_advice": [],
+                    },
+                    {
+                        "id": 2, "planet_id": 22, "name": "Grid-01", "system": "Veltar", "class": "Arid", "class_key": "pc_arid",
+                        "size": 16, "size_known": True, "designation": "Mining World", "designation_key": "col_mining",
+                        "stability": 38.0, "crime": 12.0, "pops": 24.0, "free_housing": 3.0, "free_amenities": -7.0,
+                        "jobs": [{"type": "mining_drone", "filled": 8.0, "capacity": 8.0, "limit": 8.0, "disabled": False}],
+                        "districts": 8, "buildings": 3, "produces": {"minerals": 54.0}, "upkeep": {"energy": 14.0}, "profits": {"minerals": 54.0},
+                        "recommendation": {"level": "urgent", "title": "Add amenities", "action": "Build Maintenance Depot on Grid-01", "reason": "This colony has 7.0 fewer amenities than it uses."},
+                        "job_advice": [],
+                    },
+                ],
+                "technology": {
+                    "researched_count": 34, "researched_status": "complete",
+                    "researched": {"tech_corvettes": 1, "tech_destroyers": 1, "tech_mineral_purification_1": 1},
+                    "branches": {
+                        "physics": {"current": "Antimatter Power", "current_id": "tech_fission_power", "progress": 980.0, "progress_known": True, "started": "2267.06.01", "alternatives": ["Blue Lasers"], "alternative_ids": ["tech_lasers_2"], "recommendation": "Blue Lasers", "reason": "Compare its in-game effect with your current goal."},
+                        "society": {"current": "Adaptive Bureaucracy", "current_id": "tech_adaptive_bureaucracy", "progress": 640.0, "progress_known": True, "started": "2267.08.01", "alternatives": ["Colonial Centralization"], "alternative_ids": ["tech_colonial_centralization"], "recommendation": "Colonial Centralization", "reason": "It can widen the empire's strategic options."},
+                        "engineering": {"current": "Cruisers", "current_id": "tech_cruisers", "progress": 1420.0, "progress_known": True, "started": "2267.02.01", "alternatives": ["Alloy Mega-Forges"], "alternative_ids": ["tech_alloys_2"], "recommendation": "Alloy Mega-Forges", "reason": "It supports minerals, industry or alloys."},
+                    },
+                },
+                "ship_builds": {
+                    "designs": [
+                        {"id": 401, "name": "Vector Destroyer", "size": "Destroyer", "size_key": "destroyer", "role": "Gunship", "naval_usage": 2,
+                         "components": ["Disruptor 2", "Armor 3", "Shield 2"],
+                         "slots": [{"slot": "MEDIUM_GUN_01", "component": "MEDIUM_DISRUPTOR_2"}, {"slot": "UTILITY_01", "component": "MEDIUM_ARMOR_3"}],
+                         "component_evidence": [], "design_check": {"auto_generated": False}},
+                    ],
+                    "fleets": [{"id": 801, "name": "1st Axiom Squadron", "power": 3400, "ship_count": 22, "classes": {"destroyer": 10, "corvette": 12}, "classes_complete": True, "design_counts": {"401": 10}, "size": 32, "planned_size": 40, "location": "Axiom"}],
+                    "class_usage": {"destroyer": 20, "corvette": 12}, "usage_status": "inferred_from_plans",
+                    "recommendation": {"title": "Review Vector Destroyer for reinforcement", "design_id": 401, "quantity": "Check one order in game first", "reason": "Owned saved Machine design with positive alloy balance.", "caveat": "Confirm naval capacity and Mineral deficit before queueing large batches."},
+                    "policies": {"fleet_doctrine": "rapid_deployment", "weapon_preference": "weapon_preference_energy"},
+                    "policy_details": [{"key": "fleet_doctrine", "selected_id": "rapid_deployment", "policy_label": "Fleet Doctrine", "selected_label": "Rapid Deployment", "status": "unverified"}],
+                },
+            },
+        },
     }
 
 
 def list_demo_presets() -> list[dict]:
     return [
         {"id": key, "label": item["label"], "description": item["description"],
+         "tags": item.get("tags", []), "spotlights": item.get("spotlights", []),
          "default_dlcs": item["default_dlcs"]}
         for key, item in _demo_presets().items()
     ]
@@ -592,7 +729,8 @@ def list_demo_presets() -> list[dict]:
 
 def list_selectable_dlcs() -> list[dict]:
     return [
-        {"id": entry["id"], "name": entry["name"], "category": entry["category"]}
+        {"id": entry["id"], "name": entry["name"], "category": entry["category"],
+         "group": dlc_meta(entry["id"])[0], "impact": dlc_meta(entry["id"])[1]}
         for entry in DLC_CATALOG
         if entry["category"] != "base_included"
     ]
@@ -610,6 +748,11 @@ def build_demo_state(preset_id: str = "une-452", *,
         snapshot["campaign"]["required_dlcs"] = labels
     snapshot["campaign"]["dlc_summary"] = active_dlcs(snapshot["campaign"]["required_dlcs"], version)
     snapshot.setdefault("technology", {})["overview"] = web_research_overview(snapshot)
+    for planet in snapshot.get("planets", []):
+        planet["recommendation"] = planet_recommendation(
+            planet, snapshot["player"]["net"],
+            profile=snapshot["player"].get("profile"), snapshot=snapshot,
+        )
     # Build two synthetic earlier trend points with lower metrics and tech progress.
     hist_early = copy.deepcopy(snapshot)
     hist_early["date"] = "2270.01.01" if preset_id == "une-452" else "2280.01.01" if preset_id == "willpower-460" else "2258.01.01"

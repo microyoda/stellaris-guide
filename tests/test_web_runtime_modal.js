@@ -207,6 +207,20 @@ vm.runInContext(fs.readFileSync('static/web-runtime.js', 'utf8'), context);
   assert.equal(fbSent.mode, 'google_sheet');
   assert.equal(postedBody.headers['Content-Type'], 'text/plain;charset=utf-8');
   assert.equal(postedBody.body.attachment.name, 'revolt.jpg');
+
+  // Inline local_only card feedback must NEVER trigger external fetch and must validate fields.
+  let fetchCalledForLocal = false;
+  context.fetch = async () => { fetchCalledForLocal = true; throw new Error('Should not fetch for local_only'); };
+  const fbLocal = await origPost('/api/feedback', {
+    rating: 'useful', reason: 'helpful', view: 'main',
+    card_key: 'colony:2', playbook_id: 'unstable-colony', playbook_rev: 1, local_only: true,
+  });
+  assert.equal(fbLocal.ok, true);
+  assert.equal(fbLocal.local_only, true);
+  assert.equal(fetchCalledForLocal, false);
+  await assert.rejects(() => origPost('/api/feedback', {
+    rating: 'useful', card_key: 'INVALID CARD!', local_only: true,
+  }), /Invalid card reference/);
   delete win.STELLARIS_FEEDBACK_ENDPOINT;
 
   console.log('Web runtime tech route modal, search, watchlist, and Google Sheet feedback passed');

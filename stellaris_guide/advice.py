@@ -38,9 +38,10 @@ def signed(value: float) -> str:
     return f"{value:+.1f}"
 
 
-def make_advice(snapshot: dict, history: list[dict], plan: dict | None = None) -> dict:
+def make_advice(snapshot: dict, history: list[dict], plan: dict | None = None,
+                game_dir: str = "") -> dict:
     from .strategy import make_plan
-    return make_plan(snapshot, history, plan)
+    return make_plan(snapshot, history, plan, game_dir=game_dir)
 
 
 def _dict(value: object) -> dict:

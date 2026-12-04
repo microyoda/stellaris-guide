@@ -124,7 +124,7 @@
         <button class="primary-button" type="submit">Save settings</button>
       </form>
       <div class="spoiler-setting"><label class="setting-check"><input id="spoiler-toggle" type="checkbox"><span><strong>Show hidden save information (spoilers)</strong><small>Reveals data you may not know in game. For safety, turns off when the selected save changes, including the next autosave.</small></span></label></div>
-      <div class="privacy-card"><strong>Save files stay on your PC</strong><p>Question history is saved locally without images. A screenshot is sent only when you press Send: to your local Ollama or LM Studio model, or to OpenRouter if selected.</p></div>
+      <div class="privacy-card"><strong>Save files stay on your PC</strong><p>Question history and local outcome logs are saved locally without images. A screenshot is sent only when you press Send: to your local Ollama or LM Studio model, or to OpenRouter if selected.</p><button id="export-outcomes-btn" class="ghost-button" type="button">Export local outcomes (JSON)</button></div>
       <button id="quit-btn" class="danger-button" type="button">Quit Stellaris Guide</button>
     </div>
   </div>
@@ -136,7 +136,7 @@
           <div class="feedback-rating"><button type="button" data-feedback-rating="useful">Useful</button><button type="button" data-feedback-rating="not_useful">Not useful</button></div>
           <input id="feedback-rating" type="hidden">
           <label for="feedback-reason">What best describes it? <span>(optional)</span></label>
-          <select id="feedback-reason"><option value="">Choose one</option><option value="helpful">Helpful and clear</option><option value="incorrect">Some facts seemed incorrect</option><option value="unclear">I did not understand the advice</option><option value="too_generic">Too generic</option><option value="missing_context">Missing campaign context</option></select>
+          <select id="feedback-reason"><option value="">Choose one</option><option value="helpful">Helpful and clear</option><option value="not_clickable">Not clickable / unavailable in game</option><option value="wrong_for_profile">Wrong for my empire or DLC</option><option value="incorrect">Some facts seemed incorrect</option><option value="unclear">I did not understand the advice</option><option value="too_generic">Too generic</option><option value="missing_context">Missing campaign context</option></select>
           <label for="feedback-comment">Anything else? <span>(optional)</span></label>
           <textarea id="feedback-comment" maxlength="1000" rows="5" placeholder="Tell us what would make this better…"></textarea>
           <div id="feedback-web-extras" class="feedback-web-extras" hidden>

@@ -212,8 +212,23 @@ def record_feedback(body: dict, snapshot: dict | None) -> dict:
     if rating not in ("useful", "not_useful"):
         raise ValueError("Choose whether the guide was useful.")
     reason = body.get("reason", "")
-    if reason not in ("", "helpful", "incorrect", "unclear", "too_generic", "missing_context"):
+    if reason not in ("", "helpful", "incorrect", "unclear", "too_generic", "missing_context",
+                      "not_clickable", "wrong_for_profile"):
         raise ValueError("Choose a listed feedback reason.")
+    card_key = str(body.get("card_key") or "").strip()[:64]
+    if card_key and not re.fullmatch(r"[a-z][a-z0-9_:-]{0,63}", card_key):
+        raise ValueError("Invalid card reference.")
+    playbook_id = str(body.get("playbook_id") or "").strip()[:64]
+    if playbook_id and not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", playbook_id):
+        raise ValueError("Invalid playbook reference.")
+    raw_rev = body.get("playbook_rev")
+    playbook_rev = int(raw_rev) if isinstance(raw_rev, int) and not isinstance(raw_rev, bool) and 1 <= raw_rev <= 999 else None
+    profile = ((snapshot or {}).get("player") or {}).get("profile") or {}
+    profile_tag = (
+        ("nomad" if profile.get("is_nomad") else "settled") + ":" +
+        ("machine" if profile.get("is_machine") else "hive" if profile.get("is_hive")
+         else "gestalt" if profile.get("is_gestalt") else "individualist")
+    )
     item = {
         "rating": rating,
         "reason": reason,
@@ -221,8 +236,15 @@ def record_feedback(body: dict, snapshot: dict | None) -> dict:
         "view": str(body.get("view", "main")) if body.get("view") in ("main", "planets", "empires", "tech", "ships") else "main",
         "app_version": "1.6.4",
         "game_version": str((snapshot or {}).get("version", "Unknown"))[:40],
+        "profile_tag": profile_tag,
         "created_at": time.time(),
     }
+    if card_key:
+        item["card_key"] = card_key
+    if playbook_id:
+        item["playbook_id"] = playbook_id
+    if playbook_rev is not None:
+        item["playbook_rev"] = playbook_rev
     try:
         try:
             existing = json.loads(FEEDBACK_PATH.read_text(encoding="utf-8"))
@@ -389,7 +411,7 @@ def scan_once() -> None:
         latest = parsed[-1]
         latest.get("technology", {})["overview"] = research_overview(latest, CONFIG["game_folder"])
         with LOCK:
-            advice = make_advice(latest, parsed, PLAN)
+            advice = make_advice(latest, parsed, PLAN, game_dir=CONFIG["game_folder"])
             STATE.update(status="ready", snapshot=latest, history=parsed, advice=advice, error=None, updated_at=time.time())
         save_plan()
     except Exception as exc:
