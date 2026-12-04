@@ -278,12 +278,29 @@ def check_eligibility(rule_id: str, snapshot: dict, game_dir: str = "") -> dict:
     return {**base, "status": "ready", "reason": reason}
 
 
+UNIQUE_BUILDING_FAMILIES = {
+    "building_mineral_purification_plant": {"building_mineral_purification_plant", "building_mineral_purification_hub"},
+    "building_energy_grid": {"building_energy_grid", "building_energy_nexus"},
+    "building_food_processing_facility": {"building_food_processing_facility", "building_food_processing_center"},
+    "building_autochthon_monument": {"building_autochthon_monument", "building_heritage_site", "building_hypercomms_forum"},
+    "building_simulation_site": {"building_simulation_site", "building_simulation_complex", "building_simulation_center"},
+    "building_sensorium_1": {"building_sensorium_1", "building_sensorium_2", "building_sensorium_3"},
+    "building_robot_assembly_plant": {"building_robot_assembly_plant", "building_robot_assembly_complex"},
+    "building_spawning_pool": {"building_spawning_pool", "building_offspring_nest"},
+    "building_foundry_1": {"building_foundry_1", "building_foundry_2", "building_foundry_3"},
+    "building_factory_1": {"building_factory_1", "building_factory_2", "building_factory_3"},
+}
+UNIQUE_PLANET_BUILDINGS = set(UNIQUE_BUILDING_FAMILIES)
+
+
 def suggest_action(problem: str, snapshot: dict, planet: dict | None = None,
-                   game_dir: str = "") -> dict | None:
+                   game_dir: str = "", prefer_kind: str | None = None) -> dict | None:
     """Traverse Layer 1 `solves` edges to find the best concrete in-game action."""
     rules, _ = merged_game_rules(game_dir)
     profile = (snapshot.get("player") or {}).get("profile") or {}
     tag = empire_type_tag(profile)
+    raw_built = (planet or {}).get("building_types")
+    built = {str(item) for item in raw_built} if isinstance(raw_built, (list, tuple, set)) else set()
     candidates = []
     for rule_id, rule in rules.items():
         if problem not in (rule.get("solves") or []):
@@ -293,6 +310,9 @@ def suggest_action(problem: str, snapshot: dict, planet: dict | None = None,
             continue
         if rule.get("kind") in ("building", "district") and planet is None:
             continue
+        family = UNIQUE_BUILDING_FAMILIES.get(rule_id)
+        if family and (family & built):
+            continue
         elig = check_eligibility(rule_id, snapshot, game_dir)
         if elig["status"] in ("blocked_profile", "blocked_dlc"):
             continue
@@ -301,8 +321,11 @@ def suggest_action(problem: str, snapshot: dict, planet: dict | None = None,
         return None
     status_rank = {"ready": 0, "insufficient_resources": 1, "unverified": 2, "blocked_tech": 3}
     kind_rank = {"district": 0, "building": 1, "edict": 2, "policy": 3}
-    if problem in ("amenities", "stability", "crime", "deviancy"):
+    if problem in ("amenities", "stability", "crime", "deviancy", "research", "unity",
+                   "exotic_gases", "volatile_motes", "rare_crystals", "pop_growth", "defense"):
         kind_rank = {"building": 0, "district": 1, "edict": 2, "policy": 3}
+    if prefer_kind and prefer_kind in kind_rank:
+        kind_rank = {**kind_rank, prefer_kind: -1}
     candidates.sort(key=lambda item: (
         status_rank.get(item[2]["status"], 9),
         (item[1].get("solves") or []).index(problem),

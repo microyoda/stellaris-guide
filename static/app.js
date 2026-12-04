@@ -476,14 +476,114 @@ function renderEmpiresView(snapshot) {
   $('empire-detail').innerHTML = `<div class="detail-hero"><div><span class="eyebrow">CONTACTED EMPIRE</span><h2>${esc(empire.name)}</h2><p>${esc(empireKindLabel(empire.kind))} · Intel ${empire.intel == null ? 'unknown' : number(empire.intel)}</p></div></div>${categoryHtml}`;
 }
 
+let colonyFilter = 'all';
+let colonySearch = '';
+let colonySort = 'priority';
+let colonyView = 'split';
+let colonyCampaignKey = '';
+const COLONY_VERDICT_RANK = { fix_now: 0, rebalance: 1, build_for_empire: 2, keep_as_is: 3 };
+const COLONY_VERDICT_LABELS = {
+  fix_now: 'Attention Needed',
+  rebalance: 'Optimize Job/Role',
+  build_for_empire: 'Contribute to Empire',
+  keep_as_is: 'Stable',
+};
+
+function colonyVerdictOf(planet) {
+  const rec = planet?.recommendation || {};
+  if (rec.verdict && Object.prototype.hasOwnProperty.call(COLONY_VERDICT_LABELS, rec.verdict)) return rec.verdict;
+  if (rec.level === 'urgent') return 'fix_now';
+  if (rec.level === 'watch') return 'rebalance';
+  if (rec.level === 'growth') return 'build_for_empire';
+  return 'keep_as_is';
+}
+
+function renderColonyContextStrip(snapshot, planets, isNomad) {
+  const strip = $('colony-context-strip');
+  if (!strip) return;
+  const player = snapshot.player || {};
+  const net = player.net || {};
+  const netKnown = player.net_known || null;
+  const profile = player.profile || {};
+  const usesFood = profile.uses_food != null ? Boolean(profile.uses_food) : !profile.is_machine;
+  const usesCg = profile.uses_consumer_goods != null ? Boolean(profile.uses_consumer_goods) : !profile.is_gestalt;
+  const needs = [];
+  if (isNomad && !planets.length) {
+    needs.push(`<span class="mini-pill good">Nomad Fleet Focus Active</span>`);
+  } else {
+    const checks = [
+      ['food', 'Food', 0, usesFood],
+      ['energy', 'Energy', 0, true],
+      ['minerals', 'Minerals', 0, true],
+      ['consumer_goods', 'CG', 0, usesCg],
+      ['exotic_gases', 'Exotic Gases', 0, true],
+      ['volatile_motes', 'Volatile Motes', 0, true],
+      ['rare_crystals', 'Rare Crystals', 0, true],
+      ['trade', 'Trade', 15, true],
+      ['alloys', 'Alloys', 25, true],
+    ];
+    for (const [key, label, minVal, enabled] of checks) {
+      if (!enabled || typeof net[key] !== 'number') continue;
+      if (netKnown && !netKnown[key]) continue;
+      if (net[key] < 0) needs.push(`<span class="mini-pill urgent">${esc(label)} ${signed(net[key])}/mo</span>`);
+      else if (net[key] < minVal) needs.push(`<span class="mini-pill watch">${esc(label)} ${signed(net[key])}/mo</span>`);
+    }
+    if (!usesFood) needs.push(`<span class="mini-pill">Food skipped</span>`);
+    if (!needs.length) needs.push(`<span class="mini-pill good">Core balances healthy</span>`);
+  }
+  const factions = snapshot.factions || [];
+  const ethics = (profile.ethics || []).map(e => e.replace(/^ethic_/, '').replaceAll('_', ' '));
+  let politicsLabel = 'Factions';
+  const politicsPills = [];
+  if (profile.is_gestalt) {
+    politicsLabel = 'Gestalt';
+    politicsPills.push(`<span class="mini-pill good">${esc(profile.is_machine ? 'Machine Intelligence' : profile.is_hive ? 'Hive Mind' : 'Gestalt')} · No Political Factions</span>`);
+  } else {
+    if (profile.ideology_active) {
+      politicsLabel = 'Ideology & Factions';
+      politicsPills.push(`<span class="mini-pill violet">Willpower 4.6 Ideology Active</span>`);
+    }
+    if (factions.length) {
+      for (const f of factions.slice(0, 3)) {
+        const app = typeof f.approval === 'number' ? `${number(f.approval)}%` : 'approval unknown';
+        const tone = typeof f.approval === 'number' && f.approval < 50 ? 'watch' : 'good';
+        politicsPills.push(`<span class="mini-pill ${tone}" title="Political faction affects colony stability">${esc(f.name)} ${esc(app)}</span>`);
+      }
+    } else if (ethics.length) {
+      politicsLabel = profile.ideology_active ? 'Ideology & Ethics' : 'Ethics';
+      politicsPills.push(`<span class="mini-pill">${esc(ethics.join(' · '))}</span>`);
+    }
+  }
+  const toggleHtml = !(isNomad && !planets.length) && planets.length
+    ? `<div class="segmented colony-view-toggle" role="group" aria-label="Colony layout"><button type="button" data-colony-view="split" class="${colonyView === 'split' ? 'active' : ''}">Split</button><button type="button" data-colony-view="matrix" class="${colonyView === 'matrix' ? 'active' : ''}">Table (${planets.length})</button></div>`
+    : '';
+  strip.hidden = false;
+  strip.innerHTML = `<div class="context-group"><span class="context-label">Empire needs</span>${needs.slice(0, 5).join('')}</div>`
+    + `<div class="context-group">${politicsPills.length ? `<span class="context-label">${esc(politicsLabel)}</span>${politicsPills.join('')}` : ''}${toggleHtml}</div>`;
+  strip.querySelectorAll('[data-colony-view]').forEach(btn => btn.addEventListener('click', () => {
+    colonyView = btn.dataset.colonyView;
+    renderPlanets(snapshot);
+  }));
+}
+
 function renderPlanets(snapshot) {
   const planets = snapshot.planets || [];
   const profile = snapshot.player?.profile || {};
   const isNomad = Boolean(profile.is_nomad);
-  const urgent = planets.filter(p => ['urgent','watch'].includes(p.recommendation.level)).length;
+  const isGestalt = Boolean(profile.is_gestalt);
+  const crimeLabel = isGestalt ? 'Deviancy' : 'Crime';
+  const attentionCount = planets.filter(p => ['fix_now', 'rebalance'].includes(colonyVerdictOf(p))).length;
   setText('planet-count', isNomad && !planets.length ? 'Nomad fleet focus' : `${planets.length} colonies`);
-  setText('planet-badge', urgent ? String(urgent) : '');
+  setText('planet-badge', attentionCount ? String(attentionCount) : '');
+  renderColonyContextStrip(snapshot, planets, isNomad);
+  const splitWrap = $('planets-split-wrap');
+  const matrixPanel = $('planet-matrix-panel');
+  const controlsWrap = $('planet-controls');
+
   if (isNomad && !planets.length) {
+    if (splitWrap) splitWrap.hidden = false;
+    if (matrixPanel) matrixPanel.hidden = true;
+    if (controlsWrap) controlsWrap.hidden = true;
     const designs = (snapshot.ship_builds?.designs || []).filter(d => String(d.size_key || '').includes('arkship'));
     const policies = (snapshot.ship_builds?.policy_details || []).filter(p => String(p.key || '').startsWith('arkship_') || String(p.key || '').startsWith('waystation_'));
     $('planet-list').innerHTML = `<div class="empty"><strong>Nomadic empire · No fixed colonies</strong><p>Nomads operate from mobile Arkships, Waystations, and Waylines rather than settled planets.</p></div>`;
@@ -493,25 +593,147 @@ function renderPlanets(snapshot) {
     if (jump) jump.addEventListener('click', () => setView('ships'));
     return;
   }
-  if (!planets.some(p => p.id === selectedPlanet)) selectedPlanet = planets[0]?.id ?? null;
-  $('planet-list').innerHTML = planets.length ? planets.map(planet => `<button class="select-item ${planet.id === selectedPlanet ? 'active' : ''}" data-planet="${planet.id}"><header><strong>${esc(planet.name)}</strong><span class="status ${esc(planet.recommendation.level)}">${esc(planet.recommendation.level)}</span></header><p>${planet.system ? `${esc(planet.system)} system · ` : ''}${esc(planet.designation)} · ${number(planet.pops)} pops · ${number(planet.stability)}% stability</p></button>`).join('') : '<div class="empty">No owned colonies could be read.</div>';
+
+  const counts = { all: planets.length, fix_now: 0, rebalance: 0, build_for_empire: 0, keep_as_is: 0 };
+  for (const p of planets) counts[colonyVerdictOf(p)] = (counts[colonyVerdictOf(p)] || 0) + 1;
+  const q = colonySearch.trim().toLowerCase();
+  const filtered = planets
+    .filter(p => colonyFilter === 'all' || colonyVerdictOf(p) === colonyFilter)
+    .filter(p => !q || `${p.name || ''} ${p.system || ''} ${p.designation || ''} ${p.recommendation?.purpose?.recommended || ''}`.toLowerCase().includes(q))
+    .sort((a, b) => {
+      if (colonySort === 'stability') return (a.stability ?? 100) - (b.stability ?? 100);
+      if (colonySort === 'workforce') return (b.recommendation?.kpis?.workforce_pct ?? -1) - (a.recommendation?.kpis?.workforce_pct ?? -1);
+      if (colonySort === 'pops') return (b.pops ?? 0) - (a.pops ?? 0);
+      if (colonySort === 'name') return String(a.name || '').localeCompare(String(b.name || ''));
+      return (COLONY_VERDICT_RANK[colonyVerdictOf(a)] - COLONY_VERDICT_RANK[colonyVerdictOf(b)])
+        || ((a.stability ?? 100) - (b.stability ?? 100))
+        || String(a.name || '').localeCompare(String(b.name || ''));
+    });
+
+  const controlsHtml = planets.length ? `
+    <div class="colony-filter-pills">
+      ${[
+        ['all', `All ${counts.all}`, 'All colonies'],
+        ['fix_now', `Attention ${counts.fix_now}`, 'Attention Needed'],
+        ['rebalance', `Optimize ${counts.rebalance}`, 'Optimize Job/Role'],
+        ['build_for_empire', `Contribute ${counts.build_for_empire}`, 'Contribute to Empire'],
+        ['keep_as_is', `Stable ${counts.keep_as_is}`, 'Stable'],
+      ].map(([key, label, title]) => `<button type="button" class="colony-filter-pill ${colonyFilter === key ? 'active' : ''}" data-colony-filter="${key}" title="${esc(title)}">${esc(label)}</button>`).join('')}
+    </div>
+    <div class="colony-list-tools">
+      <input type="search" class="colony-search-input" value="${esc(colonySearch)}" placeholder="Filter colony, system, or role…" aria-label="Filter colonies">
+      <select class="colony-sort-select" aria-label="Sort colonies">
+        <option value="priority" ${colonySort === 'priority' ? 'selected' : ''}>Priority</option>
+        <option value="stability" ${colonySort === 'stability' ? 'selected' : ''}>Stability ↑</option>
+        <option value="workforce" ${colonySort === 'workforce' ? 'selected' : ''}>Workforce ↓</option>
+        <option value="pops" ${colonySort === 'pops' ? 'selected' : ''}>Pops ↓</option>
+        <option value="name" ${colonySort === 'name' ? 'selected' : ''}>Name</option>
+      </select>
+    </div>` : '';
+
+  const bindControls = container => {
+    if (!container) return;
+    container.querySelectorAll('[data-colony-filter]').forEach(btn => btn.addEventListener('click', () => {
+      colonyFilter = btn.dataset.colonyFilter;
+      renderPlanets(snapshot);
+    }));
+    const searchEl = container.querySelector('.colony-search-input');
+    if (searchEl) searchEl.addEventListener('input', e => {
+      colonySearch = e.target.value;
+      const pos = e.target.selectionStart;
+      renderPlanets(snapshot);
+      const next = container.querySelector('.colony-search-input');
+      if (next && !next.closest('[hidden]')) { next.focus(); if (pos != null) next.setSelectionRange(pos, pos); }
+    });
+    const sortEl = container.querySelector('.colony-sort-select');
+    if (sortEl) sortEl.addEventListener('change', e => {
+      colonySort = e.target.value;
+      renderPlanets(snapshot);
+    });
+  };
+
+  if (colonyView === 'matrix' && planets.length && matrixPanel) {
+    if (splitWrap) splitWrap.hidden = true;
+    matrixPanel.hidden = false;
+    matrixPanel.innerHTML = `<div class="panel-head"><div><span class="eyebrow">ALL COLONIES OVERVIEW</span><h2>One-page colony matrix</h2></div><span class="tag">${filtered.length} of ${planets.length} colonies</span></div>`
+      + controlsHtml
+      + `<div class="colony-matrix-scroll"><table class="colony-matrix-table"><thead><tr><th>Colony</th><th>Verdict</th><th>Designation → Purpose</th><th class="num">Stab</th><th class="num">Amen</th><th class="num">${esc(crimeLabel)}</th><th class="num">Workforce</th><th>Recommended Action</th></tr></thead><tbody>`
+      + (filtered.length ? filtered.map(p => {
+          const v = colonyVerdictOf(p);
+          const vLabel = p.recommendation?.verdict_label || COLONY_VERDICT_LABELS[v];
+          const kpis = p.recommendation?.kpis || {};
+          const purpose = p.recommendation?.purpose;
+          const wfText = kpis.workforce_pct == null ? '—' : `${number(kpis.workforce_pct)}%${kpis.open_jobs != null ? ` (${number(kpis.open_jobs)} open)` : ''}`;
+          const roleCell = purpose && !purpose.aligned
+            ? `${esc(p.designation)} → <strong class="warn">${esc(String(purpose.recommended || '').split(' (')[0])}</strong>`
+            : esc(p.designation);
+          const stabCell = p.stability == null ? '—' : `${number(p.stability)}%`;
+          const amenCell = p.free_amenities == null ? '—' : signed(p.free_amenities);
+          const crimeCell = p.crime == null ? '—' : `${number(p.crime)}%`;
+          return `<tr data-matrix-planet="${esc(p.id)}"><td><strong>${esc(p.name)}</strong><span class="subline">${p.system ? `${esc(p.system)} · ` : ''}Size ${p.size_known ? number(p.size) : '?'} · ${number(p.pops)} pops</span></td><td><span class="status verdict-${esc(v)}">${esc(vLabel)}</span></td><td>${roleCell}</td><td class="num ${p.stability != null && p.stability < 50 ? 'negative' : 'positive'}"><strong>${esc(stabCell)}</strong></td><td class="num ${p.free_amenities != null && p.free_amenities < 0 ? 'negative' : p.free_amenities != null && p.free_amenities > 20 ? 'warn' : ''}">${esc(amenCell)}</td><td class="num ${p.crime != null && p.crime >= 30 ? 'negative' : ''}">${esc(crimeCell)}</td><td class="num">${esc(wfText)}</td><td>${esc(p.recommendation?.action || p.recommendation?.title || '')}</td></tr>`;
+        }).join('') : `<tr><td colspan="8" class="empty">No colonies match this filter.</td></tr>`)
+      + `</tbody></table></div>`;
+    bindControls(matrixPanel);
+    matrixPanel.querySelectorAll('[data-matrix-planet]').forEach(row => row.addEventListener('click', () => {
+      selectedPlanet = Number(row.dataset.matrixPlanet);
+      colonyView = 'split';
+      renderPlanets(snapshot);
+    }));
+    return;
+  }
+
+  if (splitWrap) splitWrap.hidden = false;
+  if (matrixPanel) matrixPanel.hidden = true;
+  if (controlsWrap) {
+    controlsWrap.hidden = !planets.length;
+    controlsWrap.innerHTML = controlsHtml;
+    bindControls(controlsWrap);
+  }
+
+  if (!filtered.some(p => p.id === selectedPlanet)) selectedPlanet = filtered[0]?.id ?? planets[0]?.id ?? null;
+  $('planet-list').innerHTML = filtered.length ? filtered.map(planet => {
+    const v = colonyVerdictOf(planet);
+    const vLabel = planet.recommendation?.verdict_label || COLONY_VERDICT_LABELS[v];
+    const wfPct = planet.recommendation?.kpis?.workforce_pct;
+    return `<button class="select-item ${planet.id === selectedPlanet ? 'active' : ''}" data-planet="${esc(planet.id)}"><header><strong>${esc(planet.name)}</strong><span class="status verdict-${esc(v)}">${esc(vLabel)}</span></header><p><span>${esc(planet.designation)} · ${number(planet.pops)} pops</span><span>${planet.stability == null ? '—' : `${number(planet.stability)}%`}${wfPct != null ? ` · WF ${number(wfPct)}%` : ''}</span></p></button>`;
+  }).join('') : `<div class="empty">${planets.length ? 'No colonies match this filter.' : 'No owned colonies could be read.'}</div>`;
   document.querySelectorAll('[data-planet]').forEach(button => button.addEventListener('click', () => { selectedPlanet = Number(button.dataset.planet); renderPlanets(snapshot); }));
-  const planet = planets.find(p => p.id === selectedPlanet);
+  const planet = filtered.find(p => p.id === selectedPlanet) || planets.find(p => p.id === selectedPlanet);
   if (!planet) { $('planet-detail').innerHTML = '<div class="empty">Choose a colony to see its details.</div>'; return; }
-  const rec = planet.recommendation;
+  const rec = planet.recommendation || {};
+  const verdict = colonyVerdictOf(planet);
+  const verdictLabel = rec.verdict_label || COLONY_VERDICT_LABELS[verdict];
+  const kpis = rec.kpis || {};
+  const purpose = rec.purpose || null;
   const profitEntries = Object.entries(planet.profits || {}).filter(([,v]) => v !== 0).slice(0,8);
   const planetSvg = window.StellarisArt?.planetSvg ? window.StellarisArt.planetSvg(planet.class_key || planet.class) : '';
   const planetArt = window.STELLARIS_WEB_MODE
     ? `<img hidden data-local-art-kind="planet" data-local-art-key="${esc(planet.class_key || '')}" alt="" onerror="this.hidden=true">${planetSvg}`
     : `<img src="/api/planet-icon?id=${encodeURIComponent(planet.class_key || '')}" alt="" onerror="this.hidden=true">${planetSvg}`;
-  $('planet-detail').innerHTML = `<div class="detail-hero"><div><span class="eyebrow">COLONY ${planet.id}</span><h2>${esc(planet.name)}</h2><p>${esc(planet.class)} · Size ${planet.size_known ? number(planet.size) : 'unknown'} · ${esc(planet.designation)}${planet.system ? ` · ${esc(planet.system)} system` : ''}</p></div><div class="planet-orb">${planetArt}</div></div>` +
-    `<div class="detail-stats"><div><span>Stability</span><strong class="${planet.stability < 50 ? 'negative' : ''}">${number(planet.stability)}%</strong></div><div><span>Population</span><strong>${number(planet.pops)}</strong></div><div><span>Free housing</span><strong class="${planet.free_housing < 2 ? 'negative' : ''}">${signed(planet.free_housing)}</strong></div><div><span>Free amenities</span><strong class="${planet.free_amenities < 0 ? 'negative' : ''}">${signed(planet.free_amenities)}</strong></div></div>` +
-    `<div class="recommendation"><span class="eyebrow">BUILD RECOMMENDATION</span><h3>${esc(rec.title)}</h3><p>${esc(rec.action)}</p>${formatRuleMeta(rec)}<p>${esc(rec.reason)}</p></div>` +
-    `<div class="resource-row"><span class="resource-pill">${number(planet.districts)} districts</span><span class="resource-pill">${number(planet.buildings)} buildings</span><span class="resource-pill">Crime ${number(planet.crime)}%</span>${profitEntries.map(([key,value]) => `<span class="resource-pill">${esc(key.replaceAll('_',' '))} ${signed(value)}</span>`).join('')}</div>`;
+  const eyebrowTone = verdict === 'fix_now' ? 'coral' : verdict === 'rebalance' ? 'gold' : '';
+  const wfDisplay = kpis.workforce_pct == null ? '—' : `${number(kpis.workforce_pct)}%`;
+  const wfSub = kpis.open_jobs == null ? 'workforce unknown' : `${number(kpis.open_jobs)} open jobs`;
+  const stabDisplay = planet.stability == null ? '—' : `${number(planet.stability)}%`;
+  const stabTone = planet.stability == null ? '' : (planet.stability < 50 ? 'negative' : 'positive');
+  const stabSub = planet.stability == null ? 'Unknown' : (planet.stability < 25 ? 'Revolt risk' : planet.stability < 50 ? 'Output penalty' : 'Healthy');
+  const housDisplay = planet.free_housing == null ? '—' : signed(planet.free_housing);
+  const housTone = planet.free_housing != null && planet.free_housing < 2 ? 'negative' : '';
+  const housSub = planet.free_housing == null ? 'Unknown' : (planet.free_housing < 0 ? 'Overcrowded' : planet.free_housing < 2 ? 'Tight' : 'Healthy');
+  const amenDisplay = planet.free_amenities == null ? '—' : signed(planet.free_amenities);
+  const amenTone = planet.free_amenities == null ? '' : (planet.free_amenities < 0 ? 'negative' : planet.free_amenities > 20 ? 'warn' : '');
+  const amenSub = planet.free_amenities == null ? 'Unknown' : (planet.free_amenities < 0 ? 'Deficit' : planet.free_amenities > 20 ? 'Excess' : 'Balanced');
+  const crimeDisplay = planet.crime == null ? '—' : `${number(planet.crime)}%`;
+  const crimeTone = planet.crime != null && planet.crime >= 30 ? 'negative' : '';
+  const crimeSub = planet.crime == null ? 'Unknown' : (planet.crime >= 30 ? 'Event risk' : 'Safe');
+  const purposeHtml = purpose ? `<div class="purpose-divider"><div><strong class="purpose-label">Colony purpose:</strong> ${esc(purpose.current)} → <strong class="${purpose.aligned ? 'positive' : 'warn'}">${esc(purpose.recommended)}</strong></div>${purpose.trade_warning ? `<div class="warn"><strong>4.5 Trade note:</strong> ${esc(purpose.trade_warning)}</div>` : ''}</div>` : '';
+  $('planet-detail').innerHTML = `<div class="detail-hero"><div><span class="eyebrow ${eyebrowTone}">COLONY ${esc(planet.id)} · ${esc(verdictLabel.toUpperCase())}</span><h2>${esc(planet.name)}</h2><p>${esc(planet.class)} · Size ${planet.size_known ? number(planet.size) : 'unknown'} · ${esc(planet.designation)}${planet.system ? ` · ${esc(planet.system)} system` : ''}${planet.ascension_tier ? ` · Ascension ${number(planet.ascension_tier)}` : ''}</p></div><div class="planet-orb">${planetArt}</div></div>` +
+    `<div class="detail-stats colony-kpi-grid"><div><span>Stability</span><strong class="${stabTone}">${esc(stabDisplay)}</strong><small>${esc(stabSub)}</small></div><div><span>Workforce</span><strong class="${kpis.workforce_pct != null && kpis.workforce_pct < 80 ? 'warn' : 'positive'}">${esc(wfDisplay)}</strong><small>${esc(wfSub)}</small></div><div><span>Free housing</span><strong class="${housTone}">${esc(housDisplay)}</strong><small>${esc(housSub)}</small></div><div><span>Free amenities</span><strong class="${amenTone}">${esc(amenDisplay)}</strong><small>${esc(amenSub)}</small></div><div><span>${esc(crimeLabel)}</span><strong class="${crimeTone}">${esc(crimeDisplay)}</strong><small>${esc(crimeSub)}</small></div><div><span>Empire share</span><strong>${esc(kpis.share_label || `${number(planet.pops)} pops`)}</strong><small>${number(planet.pops)} pops</small></div></div>` +
+    `<div class="recommendation verdict-${esc(verdict)}"><span class="eyebrow ${eyebrowTone}">${esc(verdictLabel.toUpperCase())}${rec.empire_need ? ` · ${esc(rec.empire_need)}` : ''}</span><h3>${esc(rec.action || rec.title || '')}</h3>${formatRuleMeta(rec)}<p>${esc(rec.reason || '')}</p>${rec.secondary ? `<p class="detail-note">${esc(rec.secondary)}</p>` : ''}${purposeHtml}</div>` +
+    `<div class="resource-row"><span class="resource-pill">${number(planet.districts)} districts</span><span class="resource-pill">${number(planet.buildings)} buildings</span><span class="resource-pill">${esc(crimeLabel)} ${esc(crimeDisplay)}</span>${profitEntries.map(([key,value]) => `<span class="resource-pill">${esc(key.replaceAll('_',' '))} ${signed(value)}</span>`).join('')}</div>`;
   window.StellarisLocalArt?.hydrate?.($('planet-detail'));
   const jobs = planet.jobs || [];
   const jobAdvice = planet.job_advice || [];
-  $('planet-detail').insertAdjacentHTML('beforeend', `<details class="planet-jobs" open><summary>Jobs & controls <span>${jobs.length} types</span></summary>
+  $('planet-detail').insertAdjacentHTML('beforeend', `<details class="planet-jobs" open><summary>Jobs &amp; controls <span>${jobs.length} types</span></summary>
     <p class="detail-note">Cygnus workforce is grouped. Values below are workforce equivalents from the save; check the in-game Jobs panel before changing a setting.</p>
     <div class="job-list">${jobs.length ? jobs.map(job => `<div class="job-row"><strong>${esc(job.type.replaceAll('_',' '))}</strong><span>${number(job.filled)} filled · ${job.capacity == null ? 'capacity unknown' : `${number(job.capacity)} capacity`}${job.limit == null ? '' : ` · ${number(job.limit)} allowed`}${job.disabled ? ' · disabled' : ''}</span></div>`).join('') : '<p>No job settings could be read.</p>'}</div>
     ${jobAdvice.length ? `<div class="job-advice"><h3>Job suggestions</h3>${jobAdvice.map(item => `<div><strong>${esc(item.action)}</strong><p>${esc(item.observation)} ${esc(item.tradeoff)}</p><small>${esc(item.check)} ${esc(item.confidence)}</small></div>`).join('')}</div>` : '<p class="detail-note">No specific job change is supported by this save. Review unemployment and priorities in game.</p>'}
@@ -579,10 +801,19 @@ function render(data, force = false) {
     $('pin-notice').hidden = true;
     $('watchlist-ticker').hidden = true;
     if ($('campaign-benchmark')) $('campaign-benchmark').hidden = true;
+    if ($('colony-context-strip')) $('colony-context-strip').hidden = true;
+    if ($('planet-controls')) $('planet-controls').hidden = true;
+    if ($('planet-matrix-panel')) $('planet-matrix-panel').hidden = true;
     showNotice(data.error || 'Start Stellaris or choose the correct save folder in Settings.');
     return;
   }
   const snapshot = data.snapshot;
+  const nextCampaignKey = `${data.demo_preset || ''}:${snapshot.campaign?.id || snapshot.empire || snapshot.path || ''}`;
+  if (nextCampaignKey !== colonyCampaignKey) {
+    colonyCampaignKey = nextCampaignKey;
+    colonyFilter = 'all';
+    colonySearch = '';
+  }
   showNotice('');
   setText('sync-title', data.web_mode ? 'Browser local mode' : 'Synced to latest autosave');
   setText('sync-detail', data.web_mode ? 'Saves stay in your browser' : 'Automatic every 15 seconds');

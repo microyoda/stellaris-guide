@@ -20,6 +20,8 @@ from .dlcs import active_dlcs, parse_release_tuple
 
 SAVE_ROOT = Path.home() / "Documents" / "Paradox Interactive" / "Stellaris" / "save games"
 RESOURCES = ("energy", "minerals", "food", "consumer_goods", "alloys", "unity", "influence", "trade")
+STRATEGIC_RESOURCES = ("exotic_gases", "volatile_motes", "rare_crystals")
+ALL_RESOURCES = RESOURCES + STRATEGIC_RESOURCES
 NUMBER = re.compile(r"(?<![A-Za-z_])([a-z_]+)=(-?\d+(?:\.\d+)?)")
 MAX_META_BYTES = 1_000_000
 MAX_GAMESTATE_BYTES = 350_000_000
@@ -185,7 +187,7 @@ def country_entries(section: str):
 def resource_totals(text: str) -> dict[str, float]:
     totals: defaultdict[str, float] = defaultdict(float)
     for key, value in NUMBER.findall(text):
-        if key in RESOURCES or key.endswith("_research"):
+        if key in ALL_RESOURCES or key.endswith("_research"):
             totals[key] += float(value)
     return {key: round(value, 1) for key, value in totals.items()}
 
@@ -494,6 +496,473 @@ def parse_empire_profile(player: str, policies: dict[str, str],
     }
 
 
+VERDICT_LABELS = {
+    "fix_now": "Attention Needed",
+    "rebalance": "Optimize Job/Role",
+    "build_for_empire": "Contribute to Empire",
+    "keep_as_is": "Stable",
+}
+VERDICT_ORDER = {"fix_now": 0, "rebalance": 1, "build_for_empire": 2, "keep_as_is": 3}
+
+
+def _safe_float(value, default: float = 0.0) -> float:
+    if value is None:
+        return default
+    try:
+        parsed = float(value)
+        return parsed if math.isfinite(parsed) else default
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
+def _top_level_scalar(entry: str, key: str) -> str | None:
+    """Read key=value only at the outer level of a `{...}` block entry (ignoring nested subblocks)."""
+    body = entry.strip()
+    if body.startswith("{") and body.endswith("}"):
+        body = body[1:-1]
+    depth = 0
+    in_quotes = False
+    escape = False
+    top_chars: list[str] = []
+    for ch in body:
+        if escape:
+            if depth == 0:
+                top_chars.append(ch)
+            escape = False
+            continue
+        if ch == "\\" and in_quotes:
+            if depth == 0:
+                top_chars.append(ch)
+            escape = True
+            continue
+        if ch == '"':
+            in_quotes = not in_quotes
+            if depth == 0:
+                top_chars.append(ch)
+            continue
+        if not in_quotes:
+            if ch == "{":
+                depth += 1
+                continue
+            if ch == "}":
+                depth = max(0, depth - 1)
+                continue
+        if depth == 0:
+            top_chars.append(ch)
+    return scalar("".join(top_chars), key, None)
+
+
+def parse_factions(game: str, player_id: int) -> list[dict]:
+    """Read player-owned political factions safely from pop_factions."""
+    section = block(game, "pop_factions", top_level=True)
+    if not section:
+        return []
+    factions: list[dict] = []
+    for fid, entry in indexed_entries(section, 1):
+        owner = direct_scalar(entry, "country", tabs=2, default=None)
+        if owner is None:
+            owner = _top_level_scalar(entry, "country")
+        if owner is None or not str(owner).isdigit() or int(owner) != player_id:
+            continue
+        ftype = _top_level_scalar(entry, "type") or ""
+        name = parse_name(entry, display_token(ftype) if ftype else f"Faction {fid}")
+        raw_app = _top_level_scalar(entry, "faction_approval")
+        approval = None
+        if raw_app is not None:
+            try:
+                val = float(raw_app)
+                if math.isfinite(val):
+                    approval = round(val * 100) if 0.0 <= val <= 1.0 else round(val)
+            except (ValueError, OverflowError):
+                approval = None
+        raw_sup = _top_level_scalar(entry, "support")
+        support = None
+        if raw_sup is not None:
+            try:
+                val = float(raw_sup)
+                if math.isfinite(val):
+                    support = round(val * 100, 1) if 0.0 <= val <= 1.0 else round(val, 1)
+            except (ValueError, OverflowError):
+                support = None
+        factions.append({
+            "id": fid, "name": name[:MAX_LABEL_LENGTH],
+            "type": ftype[:64] or None, "approval": approval, "support": support,
+        })
+    factions.sort(key=lambda item: (item["support"] if item["support"] is not None else -1, item["name"]), reverse=True)
+    return factions[:12]
+
+
+def _empire_bottlenecks(empire_net: dict, profile: dict,
+                        net_known: dict | None = None) -> list[dict]:
+    """Order live empire bottlenecks: input/strategic deficits first, then alloys/trade/growth."""
+    uses_food = profile.get("uses_food", not profile.get("is_machine"))
+    uses_cg = profile.get("uses_consumer_goods", not profile.get("is_gestalt"))
+    items: list[dict] = []
+    checks = [
+        ("food", 0, "Food deficit", uses_food),
+        ("energy", 0, "Energy deficit", True),
+        ("minerals", 0, "Mineral deficit", True),
+        ("consumer_goods", 0, "Consumer Goods deficit", uses_cg),
+        ("exotic_gases", 0, "Exotic Gases deficit", True),
+        ("volatile_motes", 0, "Volatile Motes deficit", True),
+        ("rare_crystals", 0, "Rare Crystals deficit", True),
+        ("trade", 0, "Trade deficit", True),
+        ("alloys", 0, "Alloy deficit", True),
+        ("alloys", 25, "Alloy growth", True),
+        ("trade", 15, "Tight Trade buffer", True),
+    ]
+    seen_res: set[str] = set()
+    for res, threshold, label, enabled in checks:
+        if not enabled or res in seen_res:
+            continue
+        if net_known is not None and not net_known.get(res, False):
+            continue
+        raw = empire_net.get(res)
+        if raw is None:
+            continue
+        val = _safe_float(raw, default=float("nan"))
+        if not math.isfinite(val):
+            continue
+        if val < threshold:
+            seen_res.add(res)
+            items.append({
+                "resource": res, "net": val, "label": label,
+                "urgent": val < 0, "text": f"{label} ({val:+.1f}/mo)",
+            })
+    return items
+
+
+def _workforce_kpis(planet: dict) -> dict:
+    jobs = planet.get("jobs") or []
+    filled = 0.0
+    allowed = 0.0
+    disabled_types: list[str] = []
+    has_cap = False
+    for job in jobs:
+        if not isinstance(job, dict):
+            continue
+        cap = job.get("capacity")
+        if cap is None:
+            continue
+        cap_val = max(0.0, _safe_float(cap, 0.0))
+        has_cap = True
+        lim = job.get("limit")
+        eff_cap = min(cap_val, max(0.0, _safe_float(lim, cap_val))) if lim is not None else cap_val
+        filled += max(0.0, _safe_float(job.get("filled"), 0.0))
+        allowed += eff_cap
+        if job.get("disabled"):
+            disabled_types.append(str(job.get("type") or ""))
+    open_jobs = round(max(0.0, allowed - filled), 1) if has_cap else None
+    pct = round(100.0 * filled / allowed) if has_cap and allowed > 0 else None
+    return {
+        "filled": round(filled, 1) if has_cap else None,
+        "allowed": round(allowed, 1) if has_cap else None,
+        "open_jobs": open_jobs,
+        "workforce_pct": min(100, pct) if pct is not None else None,
+        "disabled_types": disabled_types,
+    }
+
+
+def _colony_purpose(planet: dict, empire_net: dict, profile: dict,
+                    bottlenecks: list[dict], share_label: str,
+                    net_known: dict | None = None) -> dict:
+    desig_key = str(planet.get("designation_key") or "col_colony").lower()
+    desig = planet.get("designation") or "Colony"
+    size = int(_safe_float(planet.get("size"), 0))
+    pops = _safe_float(planet.get("pops"), 0.0)
+    is_gestalt = bool(profile.get("is_gestalt"))
+    uses_food = profile.get("uses_food", not profile.get("is_machine"))
+    uses_cg = profile.get("uses_consumer_goods", not is_gestalt)
+    raw_trade = empire_net.get("trade") if (net_known is None or net_known.get("trade", False)) else None
+    trade_net = _safe_float(raw_trade, default=float("nan")) if raw_trade is not None else None
+    if trade_net is not None and not math.isfinite(trade_net):
+        trade_net = None
+    local_deficits = [k for k, v in (planet.get("profits") or {}).items() if _safe_float(v, 0.0) < -5]
+    trade_warning = (
+        f"Empire Trade is {trade_net:+.1f}/mo — keep light local balance or add Trade jobs before deep specialization."
+        if trade_net is not None and trade_net < 15 and (local_deficits or desig_key != "col_colony")
+        else None
+    )
+    if "capital" in desig_key:
+        return {"current": desig, "recommended": "Keep Balanced Core (Capital bonus)",
+                "aligned": True, "share": share_label, "trade_warning": trade_warning,
+                "reason": "Empire Capital boosts all jobs and stability; keep mixed early to fill empire gaps."}
+    specialized_tags = ("mining", "generator", "farm", "agri", "foundry", "forge", "factory",
+                        "industrial", "research", "tech", "unity", "bureaucratic", "trade", "fortress")
+    if any(tag in desig_key for tag in specialized_tags):
+        return {"current": desig, "recommended": f"Keep {desig}",
+                "aligned": True, "share": share_label, "trade_warning": trade_warning,
+                "reason": f"Already specialized as {desig}; keep aligned to preserve designation bonuses and ascension tiers."}
+    if pops < 10:
+        return {"current": desig, "recommended": "Developing Colony (let pops grow)",
+                "aligned": True, "share": share_label, "trade_warning": trade_warning,
+                "reason": "Young colony (< 10 pops); keep lean until workforce reaches critical mass."}
+    # Generic mature colony: match to highest empire bottleneck fitting size & output.
+    produces = planet.get("produces") or {}
+    role_map = {
+        "food": ("Agri-World (+25% Farmer)", uses_food),
+        "minerals": ("Mining World (+25% Miner)", True),
+        "energy": ("Generator World (+25% Technician)", True),
+        "alloys": ("Forge World (+15% Metallurgist)", True),
+        "consumer_goods": ("Factory World (+15% Artisan)", uses_cg),
+        "trade": ("Trade World (+20% Trade)", not is_gestalt),
+    }
+    for b in bottlenecks:
+        res = b["resource"]
+        if res in role_map and role_map[res][1]:
+            if res in ("food", "minerals", "energy", "alloys", "consumer_goods") and size and size <= 13 and _safe_float(produces.get(res), 0.0) < 10:
+                continue
+            return {"current": desig, "recommended": role_map[res][0],
+                    "aligned": False, "share": share_label, "trade_warning": trade_warning,
+                    "reason": f"Unspecialized colony (Size {size or '?'}) can support active empire {b['text']}."}
+    if size and size <= 15:
+        return {"current": desig, "recommended": "Tech-World (-20% Researcher upkeep)",
+                "aligned": False, "share": share_label, "trade_warning": trade_warning,
+                "reason": f"Small/medium world (Size {size}) fits building-driven Research or Unity roles."}
+    return {"current": desig, "recommended": "Forge World or Mining World",
+            "aligned": False, "share": share_label, "trade_warning": trade_warning,
+            "reason": f"Large unspecialized world (Size {size or '?'}); set a manual designation for +15–25% job efficiency."}
+
+
+DESIG_RESOURCE_TAGS = {
+    "minerals": ("mining", "mineral"),
+    "energy": ("generator", "energy"),
+    "food": ("farm", "agri", "food"),
+    "alloys": ("foundry", "forge", "industrial", "capital"),
+    "consumer_goods": ("factory", "industrial"),
+    "trade": ("trade", "commercial"),
+}
+
+
+def evaluate_colony(planet: dict, all_planets: list[dict], snapshot: dict,
+                    game_dir: str = "") -> dict:
+    """Compute Colony KPIs, Purpose, and Empire-Aware Verdict (Attention Needed / Optimize / Contribute / Stable)."""
+    from .ui_menus import compose_menu_paths, resolve_menu_path
+    player = (snapshot or {}).get("player") or {}
+    empire_net = player.get("net") or {}
+    net_known = player.get("net_known")
+    profile = player.get("profile") or {}
+    is_gestalt = bool(profile.get("is_gestalt"))
+    is_machine = bool(profile.get("is_machine"))
+    is_hive = bool(profile.get("is_hive"))
+    is_nomad = bool(profile.get("is_nomad"))
+    wf = _workforce_kpis(planet)
+    bottlenecks = _empire_bottlenecks(empire_net, profile, net_known=net_known)
+    # Empire output share for this colony's top produced resource.
+    produces = planet.get("produces") or {}
+    share_map: dict[str, int] = {}
+    pops_val = _safe_float(planet.get("pops"), 0.0)
+    top_share_label = f"{pops_val:g} pops"
+    best_share = 0
+    for res in ("alloys", "minerals", "energy", "food", "consumer_goods", "trade", "unity"):
+        amt = _safe_float(produces.get(res), 0.0)
+        if amt <= 0:
+            continue
+        total = sum(_safe_float((p.get("produces") or {}).get(res), 0.0) for p in all_planets) or amt
+        pct = round(100 * amt / total)
+        share_map[res] = pct
+        if pct > best_share:
+            best_share = pct
+            top_share_label = f"{pct}% {res.replace('_', ' ').title()}"
+    local_deficits = {k: _safe_float(v, 0.0) for k, v in (planet.get("profits") or {}).items() if _safe_float(v, 0.0) < 0}
+    amenities = _safe_float(planet.get("free_amenities"), 0.0)
+    housing = _safe_float(planet.get("free_housing"), 0.0)
+    stability = _safe_float(planet.get("stability"), 50.0)
+    crime = _safe_float(planet.get("crime"), 0.0)
+    pname = planet.get("name") or f"Colony {planet.get('id', '?')}"
+    kpis = {
+        "stability": stability,
+        "amenities": amenities,
+        "crime": crime,
+        "housing": housing,
+        "workforce_pct": wf["workforce_pct"],
+        "open_jobs": wf["open_jobs"],
+        "filled_jobs": wf["filled"],
+        "allowed_jobs": wf["allowed"],
+        "local_deficits": local_deficits,
+        "empire_share": share_map,
+        "share_label": top_share_label,
+    }
+    if is_nomad:
+        rec = planet_recommendation(planet, empire_net, profile=profile, snapshot=snapshot, game_dir=game_dir)
+        verdict = "fix_now" if rec["level"] == "urgent" else "keep_as_is"
+        return {**rec, "verdict": verdict, "verdict_label": VERDICT_LABELS[verdict],
+                "empire_need": "Nomadic Arkship focus", "purpose": None, "kpis": kpis}
+
+    purpose = _colony_purpose(planet, empire_net, profile, bottlenecks, top_share_label, net_known=net_known)
+    crime_name = "Deviancy" if is_gestalt else "Crime"
+
+    # 1. Attention Needed (Fix Now): Revolt, Crime/Deviancy >= 30%, Amenities < 0, Overcrowded < 0, Stability < 50%.
+    if stability < 25 or amenities < 0 or crime >= 30 or housing < 0 or stability < 50:
+        if crime >= 30 and stability >= 25 and amenities >= 0:
+            enforcer_unit = "Sentinel Posts (or enable Patrol Drones)" if is_gestalt else "Precinct Houses (or enable Enforcers)"
+            nav = resolve_menu_path("planet_buildings", target=enforcer_unit.split(" (")[0], planet=pname, game_dir=game_dir)
+            base_rec = {
+                "level": "urgent", "title": f"Reduce {crime_name.lower()}",
+                "action": f"Build {enforcer_unit} on {pname}.",
+                "reason": f"{crime_name} is {crime:.0f}% (at or above the 30% event threshold).",
+                "ui_path": nav["ui_path"], "hotkey": nav["hotkey"],
+            }
+            rec = _attach_planet_rule(base_rec, "deviancy" if is_gestalt else "crime", planet, snapshot, game_dir)
+        elif housing < 0 and stability >= 25 and amenities >= 0:
+            h_unit = "Nexus District" if is_machine else ("Hive District" if is_hive else "City District")
+            nav = resolve_menu_path("planet_districts", target=h_unit, planet=pname, game_dir=game_dir)
+            base_rec = {
+                "level": "urgent", "title": "Fix overcrowding",
+                "action": f"Build a {h_unit} on {pname} immediately.",
+                "reason": f"Housing is {housing:+.1f}, which lowers stability and pushes pops to emigrate.",
+                "ui_path": nav["ui_path"], "hotkey": nav["hotkey"],
+            }
+            rec = _attach_planet_rule(base_rec, "housing", planet, snapshot, game_dir)
+        else:
+            rec = planet_recommendation(planet, empire_net, profile=profile, snapshot=snapshot, game_dir=game_dir)
+        need = f"Colony health ({rec['title']})"
+        if bottlenecks:
+            need += f" · Empire: {bottlenecks[0]['text']}"
+        return {**rec, "verdict": "fix_now", "verdict_label": VERDICT_LABELS["fix_now"],
+                "empire_need": need, "purpose": purpose, "kpis": kpis}
+
+    # Check if workforce is starved (>= 3 open jobs or < 80% utilization).
+    workforce_starved = (wf["open_jobs"] is not None and wf["open_jobs"] >= 3) or (
+        wf["workforce_pct"] is not None and wf["workforce_pct"] < 80
+    )
+    urgent_bottlenecks = [b for b in bottlenecks if b["urgent"]]
+    strat_upkeep = [
+        r for r in STRATEGIC_RESOURCES
+        if _safe_float((planet.get("upkeep") or {}).get(r), 0.0) > 0
+        and (net_known is None or net_known.get(r, False))
+        and _safe_float(empire_net.get(r), 0.0) < 0
+    ]
+
+    # 2. Optimize Job/Role (Rebalance): Workforce-starved + active empire deficit, OR excess amenities > +20, OR generic role mismatch.
+    if workforce_starved and urgent_bottlenecks:
+        lead = urgent_bottlenecks[0]
+        res = lead["resource"]
+        res_label = res.replace("_", " ")
+        tips = [f"Prioritize open {res_label} jobs on {pname} and cap surplus resource or excess amenity jobs"]
+        refs = [f"planet_population:Prioritize {res_label} jobs"]
+        if not purpose["aligned"]:
+            tips.append(f"switch designation to {purpose['recommended'].split(' (')[0]}")
+        if res in ("energy", "minerals", "food"):
+            tips.append(f"activate {res_label.title()} Subsidies edict")
+            refs.append(f"edicts:{res_label.title()} Subsidies")
+        if strat_upkeep:
+            s_lbl = strat_upkeep[0].replace("_", " ")
+            tips.append(f"downgrade/disable 1 upgraded building draining {s_lbl} here (or build a 1-job refinery / Space Mining Station)")
+        elif res == "food":
+            tips.append("add a Starbase Hydroponics Bay (0 pops needed)")
+            refs.append("starbases:Hydroponics Bay")
+        elif res in ("minerals", "exotic_gases", "volatile_motes", "rare_crystals"):
+            tips.append("build Space Mining Stations over deposits (0 pops needed) or use Market bridge")
+            refs.append("market")
+        nav = compose_menu_paths(refs, planet=pname, game_dir=game_dir)
+        wf_pct_lbl = f"{wf['workforce_pct']}% utilized" if wf["workforce_pct"] is not None else "low utilization"
+        open_lbl = f"{wf['open_jobs']:g} open jobs" if wf["open_jobs"] is not None else "open jobs"
+        return {
+            "level": "watch", "verdict": "rebalance", "verdict_label": VERDICT_LABELS["rebalance"],
+            "title": f"Optimize workforce for {res_label} (do not overbuild)",
+            "action": f"Do NOT add empty districts on {pname} — shift existing workforce and boost output per pop.",
+            "reason": f"{open_lbl} ({wf_pct_lbl}) while empire has {lead['text']}.",
+            "secondary": "; ".join(tips) + ".",
+            "ui_path": nav["ui_path"], "hotkey": nav["hotkey"],
+            "empire_need": f"Workforce-starved · Empire: {', '.join(b['text'] for b in urgent_bottlenecks[:3])}",
+            "purpose": purpose, "kpis": kpis,
+        }
+    if amenities > 20 or (not purpose["aligned"] and pops_val >= 12) or wf["disabled_types"]:
+        parts = []
+        if amenities > 20:
+            a_job = "Maintenance Drones" if is_gestalt else "Entertainers"
+            parts.append(f"trim excess {a_job} (amenities are +{amenities:.1f})")
+        if not purpose["aligned"] and pops_val >= 12:
+            parts.append(f"switch designation from {purpose['current']} to {purpose['recommended'].split(' (')[0]}")
+        if wf["disabled_types"]:
+            parts.append(f"review disabled {wf['disabled_types'][0].replace('_', ' ')} jobs")
+        nav = resolve_menu_path("planet_population", target="Adjust job priority / Designation", planet=pname, game_dir=game_dir)
+        return {
+            "level": "watch", "verdict": "rebalance", "verdict_label": VERDICT_LABELS["rebalance"],
+            "title": "Optimize jobs or designation",
+            "action": f"On {pname}, " + " and ".join(parts) + ".",
+            "reason": "Improves empire output with zero new district upkeep or Empire Size.",
+            "secondary": "Hold new construction until workforce reaches >= 80%." if workforce_starved else None,
+            "ui_path": nav["ui_path"], "hotkey": nav["hotkey"],
+            "empire_need": f"Free efficiency gain · {top_share_label}",
+            "purpose": purpose, "kpis": kpis,
+        }
+
+    # 3. Stable (Keep As Is — anti-overbuilding guard when healthy & open jobs >= 3 or utilization < 80%).
+    if workforce_starved and housing >= 2:
+        wf_pct_lbl = f"{wf['workforce_pct']}% utilized" if wf["workforce_pct"] is not None else "low utilization"
+        open_lbl = f"{wf['open_jobs']:g} open jobs" if wf["open_jobs"] is not None else "open jobs"
+        return {
+            "level": "stable", "verdict": "keep_as_is", "verdict_label": VERDICT_LABELS["keep_as_is"],
+            "title": "Stable — wait for pops (do not overbuild)",
+            "action": f"Keep {pname} as is until existing jobs fill ({open_lbl}, {wf_pct_lbl}).",
+            "reason": "Building districts or buildings with large unfilled job capacity wastes Energy upkeep and Empire Size.",
+            "secondary": "Optional: Resettle surplus Civilians here from a full colony, or add Pop Assembly if growth is stalled.",
+            "empire_need": f"Waiting on pop growth · {top_share_label}",
+            "purpose": purpose, "kpis": kpis,
+        }
+
+    # 4. Contribute to Empire (Build for Empire): Housing < 2 OR Workforce ready (>= 80% / < 3 open) + Empire Bottleneck.
+    if housing < 2:
+        rec = planet_recommendation(planet, empire_net, profile=profile, snapshot=snapshot, game_dir=game_dir)
+        return {**rec, "verdict": "build_for_empire", "verdict_label": VERDICT_LABELS["build_for_empire"],
+                "empire_need": f"Prepare housing for growth · {top_share_label}",
+                "purpose": purpose, "kpis": kpis}
+
+    desig_key = str(planet.get("designation_key") or "").lower()
+    target_problem = None
+    need_text = None
+    for b in bottlenecks:
+        res = b["resource"]
+        tags = DESIG_RESOURCE_TAGS.get(res, (res,))
+        if (any(tag in desig_key for tag in tags)
+                or (res in STRATEGIC_RESOURCES)
+                or _safe_float(produces.get(res), 0.0) >= 8):
+            target_problem = res
+            need_text = f"Supports: {b['text']}"
+            break
+    if not target_problem and ("research" in desig_key or "tech" in desig_key):
+        target_problem, need_text = "research", "Supports: Empire research scaling"
+    elif not target_problem and ("unity" in desig_key or "bureaucratic" in desig_key):
+        target_problem, need_text = "unity", "Supports: Empire Unity & Ascension"
+    elif not target_problem and bottlenecks:
+        target_problem, need_text = bottlenecks[0]["resource"], f"Supports: {bottlenecks[0]['text']}"
+
+    if target_problem:
+        from .game_rules import suggest_action
+        # Prefer output-multiplier building on already-specialized raw worlds if unlocked & not built.
+        prefer_kind = "building" if (target_problem in ("minerals", "energy", "food") and any(t in desig_key for t in ("mining", "generator", "farm", "agri"))) else None
+        suggested = suggest_action(target_problem, snapshot, planet=planet, game_dir=game_dir, prefer_kind=prefer_kind)
+        if suggested and suggested["eligibility"]["status"] in ("ready", "insufficient_resources", "unverified", "blocked_tech"):
+            wf_ready_lbl = f"{wf['workforce_pct']}% workforce" if wf["workforce_pct"] is not None else "workforce ready"
+            need_detail = need_text.removeprefix("Supports: ").lower()
+            return {
+                "level": "growth", "verdict": "build_for_empire", "verdict_label": VERDICT_LABELS["build_for_empire"],
+                "title": f"Expand {target_problem.replace('_', ' ')} for empire",
+                "action": suggested["action"],
+                "reason": f"Colony is healthy ({stability:.0f}% stability, {wf_ready_lbl}) and aligned to {need_detail}.",
+                "ui_path": suggested.get("ui_path"), "hotkey": suggested.get("hotkey"),
+                "eligibility": suggested.get("eligibility"),
+                "tech_route_target": suggested.get("tech_route_target"),
+                "empire_need": need_text, "purpose": purpose, "kpis": kpis,
+            }
+
+    # 5. Stable (Mature / Balanced).
+    asc = int(_safe_float(planet.get("ascension_tier"), 0))
+    asc_hint = (f"Ascension Tier {asc} — consider Planetary Ascension when Unity is in surplus."
+                if best_share >= 35 else "Let the colony grow and revisit when workforce fills or an empire shortage appears.")
+    return {
+        "level": "stable", "verdict": "keep_as_is", "verdict_label": VERDICT_LABELS["keep_as_is"],
+        "title": "Stable — no build needed",
+        "action": f"Keep {pname} as is — colony is supporting the empire well.",
+        "reason": "Stability, amenities, housing, and crime are currently comfortable.",
+        "secondary": asc_hint,
+        "empire_need": f"Balanced contributor · {top_share_label}",
+        "purpose": purpose, "kpis": kpis,
+    }
+
+
 def _attach_planet_rule(rec: dict, problem: str | None, planet: dict,
                         snapshot: dict | None, game_dir: str,
                         *, replace_action: bool = True) -> dict:
@@ -524,8 +993,11 @@ def planet_recommendation(planet: dict, empire_net: dict,
                           profile: dict | None = None,
                           snapshot: dict | None = None,
                           game_dir: str = "") -> dict:
-    amenities, housing, stability = planet["free_amenities"], planet["free_housing"], planet["stability"]
-    designation = planet["designation_key"]
+    amenities = _safe_float(planet.get("free_amenities"), 0.0)
+    housing = _safe_float(planet.get("free_housing"), 0.0)
+    stability = _safe_float(planet.get("stability"), 50.0)
+    designation = str(planet.get("designation_key") or "col_colony")
+    pname = planet.get("name") or f"Colony {planet.get('id', '?')}"
     prof = profile or ((snapshot or {}).get("player") or {}).get("profile") or {}
     is_gestalt = bool(prof.get("is_gestalt"))
     is_machine = bool(prof.get("is_machine"))
@@ -537,13 +1009,13 @@ def planet_recommendation(planet: dict, empire_net: dict,
         ark_nav = resolve_menu_path("outliner_fleet", target="Onboard Modules", game_dir=game_dir)
         if stability < 25:
             return {"level": "urgent", "title": "Stabilize onboard Arkship",
-                    "action": f"On {planet['name']}, raise stability immediately: inspect onboard amenities, quarters, and Governor/Captain assignments.",
+                    "action": f"On {pname}, raise stability immediately: inspect onboard amenities, quarters, and Governor/Captain assignments.",
                     "reason": f"Stability is {stability:.0f}%, below 25%, which risks unrest.",
                     "ui_path": ark_nav["ui_path"],
                     "hotkey": ark_nav["hotkey"]}
         if amenities < 0:
             return {"level": "urgent" if amenities < -5 or stability < 40 else "watch", "title": "Add onboard amenities",
-                    "action": f"On {planet['name']}, check onboard amenity jobs or Arkship modules before expanding further.",
+                    "action": f"On {pname}, check onboard amenity jobs or Arkship modules before expanding further.",
                     "reason": f"Onboard amenities are {signed_num(amenities)}.",
                     "ui_path": ark_nav["ui_path"],
                     "hotkey": ark_nav["hotkey"]}
@@ -555,10 +1027,10 @@ def planet_recommendation(planet: dict, empire_net: dict,
                   if is_gestalt else
                   "amenities, housing, crime, faction approval, and martial/enforcer options")
         rec = {"level": "urgent", "title": "Prevent colony revolt",
-               "action": f"On {planet['name']}, raise stability immediately: inspect {checks} in game.",
+               "action": f"On {pname}, raise stability immediately: inspect {checks} in game.",
                "reason": f"Stability is {stability:.0f}%, below 25%, which risks a planetary revolt if left unaddressed.",
-               "ui_path": f"Outliner → Planets → {planet['name']} → Surface / Population",
-               "hotkey": f"Click {planet['name']} in Outliner"}
+               "ui_path": f"Outliner → Planets → {pname} → Surface / Population",
+               "hotkey": f"Click {pname} in Outliner"}
         problem = "amenities" if amenities < 0 else ("deviancy" if is_gestalt else "crime")
         if snapshot:
             enriched = _attach_planet_rule(rec, problem, planet, snapshot, game_dir)
@@ -573,28 +1045,28 @@ def planet_recommendation(planet: dict, empire_net: dict,
         else:
             target = "prioritize Entertainer jobs or build Holo-Theatres"
         rec = {"level": "urgent" if amenities < -5 or stability < 40 else "watch", "title": "Add amenities",
-               "action": f"On {planet['name']}, {target}.",
+               "action": f"On {pname}, {target}.",
                "reason": f"This colony has {abs(amenities):.1f} fewer amenities than it uses. Check building availability and cost in game.",
-               "ui_path": f"Outliner → Planets → {planet['name']} → Surface → Buildings",
-               "hotkey": f"Click {planet['name']} in Outliner"}
+               "ui_path": f"Outliner → Planets → {pname} → Surface → Buildings",
+               "hotkey": f"Click {pname} in Outliner"}
         return _attach_planet_rule(rec, "amenities", planet, snapshot, game_dir)
     if stability < 50:
         checks = ("drone jobs, Deviancy, amenities, and the Governor"
                   if is_gestalt else
                   "jobs, crime, faction approval, and the Governor")
         rec = {"level": "urgent" if stability < 40 else "watch", "title": "Improve stability",
-               "action": f"On {planet['name']}, check {checks} before expanding.",
+               "action": f"On {pname}, check {checks} before expanding.",
                "reason": f"Stability is {stability:.0f}%, which can reduce colony output.",
-               "ui_path": f"Outliner → Planets → {planet['name']} → Surface / Population",
-               "hotkey": f"Click {planet['name']} in Outliner"}
+               "ui_path": f"Outliner → Planets → {pname} → Surface / Population",
+               "hotkey": f"Click {pname} in Outliner"}
         return _attach_planet_rule(rec, "stability", planet, snapshot, game_dir)
     if housing < 2:
         housing_unit = "Nexus District" if is_machine else ("Hive District" if is_hive else "City District")
         rec = {"level": "watch", "title": "Prepare more housing",
-               "action": f"Build a {housing_unit} on {planet['name']} before its next growth completes.",
+               "action": f"Build a {housing_unit} on {pname} before its next growth completes.",
                "reason": f"Only {housing:.1f} housing remains. Check for an open district slot in game.",
-               "ui_path": f"Outliner → Planets → {planet['name']} → Surface → Districts → {housing_unit}",
-               "hotkey": f"Click {planet['name']} in Outliner"}
+               "ui_path": f"Outliner → Planets → {pname} → Surface → Districts → {housing_unit}",
+               "hotkey": f"Click {pname} in Outliner"}
         return _attach_planet_rule(rec, "housing", planet, snapshot, game_dir)
     if "generator" in designation and empire_net.get("energy", 0) < 20:
         worker = "Tech-Drone jobs" if is_gestalt else "Technician jobs"
@@ -668,6 +1140,7 @@ def parse_planets(game: str, player: str, empire_net: dict,
     owned = [int(value) for value in re.findall(r"\b\d+\b", block(player, "owned_planets"))]
     colonies = dict(indexed_entries(block(game, "colony", top_level=True), 1))
     job_records = dict(indexed_entries(block(game, "pop_jobs", top_level=True), 1))
+    building_records = dict(indexed_entries(block(game, "buildings", top_level=True), 1))
     planet_records = dict(indexed_entries(block(block(game, "planets", top_level=True), "planet"), 2))
     # `owned_planets` contains colony IDs in Cygnus. The actual celestial-body
     # record points back to that ID through its direct `colony=` field. Looking
@@ -698,6 +1171,13 @@ def parse_planets(game: str, player: str, empire_net: dict,
         colony = colonies.get(colony_id, "")
         origin = scalar(block(record, "coordinate"), "origin", "")
         designation_key = scalar(colony, "final_designation", "col_colony")
+        building_ids = [int(v) for v in re.findall(r"\b\d+\b", block(colony, "buildings_cache"))]
+        building_types = [
+            btype for bid in building_ids[:32]
+            if bid in building_records
+            for btype in (scalar(building_records[bid], "type", ""),)
+            if btype.startswith("building_")
+        ]
         planet = {
             "id": colony_id, "planet_id": actual_planet_id, "name": parse_name(record, f"Colony {colony_id}"),
             "system": system_names.get(origin, ""),
@@ -712,17 +1192,23 @@ def parse_planets(game: str, player: str, empire_net: dict,
             "free_amenities": scaled_colony_value(numeric(colony, "free_amenities")),
             "jobs": parse_job_summary(colony, job_records),
             "districts": len(re.findall(r"\b\d+\b", block(colony, "districts"))),
-            "buildings": len(re.findall(r"\b\d+\b", block(colony, "buildings_cache"))),
+            "buildings": len(building_ids),
+            "building_types": building_types,
+            "ascension_tier": max(0, int(numeric(colony, "planetary_ascension_tier", 0))),
             "produces": resource_totals(block(colony, "produces")), "upkeep": resource_totals(block(colony, "upkeep")),
             "profits": resource_totals(block(colony, "profits")),
         }
-        planet["recommendation"] = planet_recommendation(
-            planet, empire_net, profile=profile, snapshot=snapshot, game_dir=game_dir,
-        )
         planet["job_advice"] = planet_job_advice(planet, empire_net)
         result.append(planet)
+    eval_snap = snapshot if snapshot is not None else {"player": {"net": empire_net, "profile": profile or {}}}
+    for planet in result:
+        planet["recommendation"] = evaluate_colony(planet, result, eval_snap, game_dir=game_dir)
     order = {"urgent": 0, "watch": 1, "growth": 2, "stable": 3}
-    result.sort(key=lambda item: (order[item["recommendation"]["level"]], item["name"]))
+    result.sort(key=lambda item: (
+        VERDICT_ORDER.get(item["recommendation"].get("verdict", ""), 9),
+        order.get(item["recommendation"]["level"], 9),
+        item["name"],
+    ))
     return result
 
 
@@ -1091,6 +1577,9 @@ def _parse_save_texts(meta: str, game: str, *, path: Path | None, filename: str,
     budget = block(player, "budget")
     income, expenses = resource_totals(block(budget, "income")), resource_totals(block(budget, "expenses"))
     net = {key: round(income.get(key, 0) - abs(expenses.get(key, 0)), 1) for key in RESOURCES}
+    for key in STRATEGIC_RESOURCES:
+        if key in income or key in expenses or key in stock:
+            net[key] = round(income.get(key, 0) - abs(expenses.get(key, 0)), 1)
     contacts_block = block(player, "contacts")
     known_ids = {int(value) for value in re.findall(r"\b\d+\b", contacts_block)}
     opinions = {}
@@ -1180,13 +1669,14 @@ def _parse_save_texts(meta: str, game: str, *, path: Path | None, filename: str,
             "starbase_capacity": round(float(direct_scalar(player, "starbase_capacity", default=0) or 0)),
             "empire_size": round(float(direct_scalar(player, "empire_size", default=0) or 0)),
             "colonies": len(owned_planets), "stock": stock, "net": net,
-            "stock_known": {key: key in stock for key in RESOURCES},
-            "net_known": {key: key in income or key in expenses for key in RESOURCES},
+            "stock_known": {key: key in stock for key in ALL_RESOURCES if key in RESOURCES or key in stock},
+            "net_known": {key: key in income or key in expenses for key in ALL_RESOURCES if key in RESOURCES or key in net},
             "research": {branch: round(income.get(f"{branch}_research", 0), 1)
                          for branch in ("physics", "society", "engineering")},
             "profile": profile,
         },
         "contacts": contacts, "policies": policies, "flag": parse_flag(player),
+        "factions": [] if profile.get("is_gestalt") else parse_factions(game, player_id),
     }
     snapshot["technology"] = parse_technology(
         player, {"net": net, "military": military, "profile": profile, "version": version},

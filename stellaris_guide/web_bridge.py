@@ -15,7 +15,7 @@ import time
 
 from .advice import answer_question, make_advice
 from .dlcs import DLC_CATALOG, active_dlcs, dlc_display_name, dlc_meta, dlc_status_list, normalize_dlc_id
-from .saves import parse_save_bytes, planet_recommendation, pretty_tech
+from .saves import VERDICT_ORDER, evaluate_colony, parse_save_bytes, pretty_tech
 
 APP_VERSION = "1.7.0-web"
 TECH_GRAPH_FILE = Path(__file__).with_name("tech_graph.json")
@@ -380,14 +380,20 @@ def _demo_presets() -> dict[str, dict]:
                     "defense_preference": "defense_preference_balanced",
                 },
                 "flag": {"icon_category": "human", "icon_file": "flag_human_9.dds", "background_file": "00_solid.dds", "colors": ["blue", "dark_blue", "null"]},
+                "factions": [
+                    {"id": 1, "name": "Beacon of Freedom", "type": "progressive", "approval": 84, "support": 44.0},
+                    {"id": 2, "name": "Xeno Friendship League", "type": "xenoist", "approval": 79, "support": 36.0},
+                    {"id": 3, "name": "Technologist Union", "type": "technologist", "approval": 46, "support": 20.0},
+                ],
                 "planets": [
                     {
                         "id": 1, "planet_id": 10, "name": "Earth", "system": "Sol", "class": "Continental", "class_key": "pc_continental",
                         "size": 18, "size_known": True, "designation": "Empire Capital", "designation_key": "col_capital",
                         "stability": 74.0, "crime": 2.0, "pops": 42.0, "free_housing": 6.0, "free_amenities": 9.0,
                         "jobs": [{"type": "foundry", "filled": 8.0, "capacity": 8.0, "limit": 8.0, "disabled": False},
-                                 {"type": "trader", "filled": 2.0, "capacity": 5.0, "limit": 5.0, "disabled": False}],
-                        "districts": 11, "buildings": 6, "produces": {"alloys": 38.0, "trade": 32.0}, "upkeep": {"minerals": 24.0}, "profits": {"alloys": 38.0},
+                                 {"type": "trader", "filled": 4.2, "capacity": 5.0, "limit": 5.0, "disabled": False}],
+                        "districts": 11, "buildings": 6, "building_types": [], "ascension_tier": 1,
+                        "produces": {"alloys": 38.0, "trade": 32.0}, "upkeep": {"minerals": 24.0}, "profits": {"alloys": 38.0},
                         "recommendation": {"level": "stable", "title": "No urgent build", "action": "Let the colony grow and revisit when a job, housing or amenity warning appears.", "reason": "Housing, amenities and stability are currently comfortable."},
                         "job_advice": [],
                     },
@@ -397,9 +403,21 @@ def _demo_presets() -> dict[str, dict]:
                         "stability": 38.0, "crime": 14.0, "pops": 21.0, "free_housing": 1.0, "free_amenities": -7.5,
                         "jobs": [{"type": "farmer", "filled": 4.0, "capacity": 8.0, "limit": 8.0, "disabled": False},
                                  {"type": "entertainer", "filled": 0.0, "capacity": 2.0, "limit": 2.0, "disabled": False}],
-                        "districts": 6, "buildings": 3, "produces": {"food": 26.0}, "upkeep": {"energy": 9.0}, "profits": {"food": 26.0},
+                        "districts": 6, "buildings": 3, "building_types": [], "ascension_tier": 0,
+                        "produces": {"food": 26.0}, "upkeep": {"energy": 9.0}, "profits": {"food": 26.0},
                         "recommendation": {"level": "urgent", "title": "Add amenities", "action": "On Alpha Centauri Prime, check amenity jobs first; if they are filled, inspect the building menu for an amenity building.", "reason": "This colony has 7.5 fewer amenities than it uses. Check building availability and cost in game."},
                         "job_advice": [{"observation": "Amenities are -7.5. On this colony, 0 of 2 capacity is filled and 2 jobs are allowed.", "action": "Consider filling the open entertainer job.", "tradeoff": "Filling this job may draw workers from another resource.", "check": "Confirm entertainer job priority and available workforce in game.", "confidence": "Job capacity read from save; assignment must be checked in game."}],
+                    },
+                    {
+                        "id": 3, "planet_id": 31, "name": "Sirius Prime", "system": "Sirius", "class": "Ocean", "class_key": "pc_ocean",
+                        "size": 17, "size_known": True, "designation": "Colony", "designation_key": "col_colony",
+                        "stability": 69.0, "crime": 4.0, "pops": 16.0, "free_housing": 5.0, "free_amenities": 22.0,
+                        "jobs": [{"type": "miner", "filled": 4.0, "capacity": 8.0, "limit": 8.0, "disabled": False},
+                                 {"type": "entertainer", "filled": 3.0, "capacity": 3.0, "limit": 3.0, "disabled": False}],
+                        "districts": 6, "buildings": 3, "building_types": [], "ascension_tier": 0,
+                        "produces": {"minerals": 34.0}, "upkeep": {"energy": 8.0}, "profits": {"minerals": 34.0},
+                        "recommendation": {"level": "stable", "title": "No urgent build", "action": "", "reason": ""},
+                        "job_advice": [],
                     },
                 ],
                 "technology": {
@@ -578,6 +596,10 @@ def _demo_presets() -> dict[str, dict]:
                 ],
                 "policies": {"fleet_doctrine": "strike_wing", "weapon_preference": "weapon_preference_energy"},
                 "flag": {"icon_category": "ornate", "icon_file": "flag_ornate_1.dds", "background_file": "00_solid.dds", "colors": ["gold", "purple", "null"]},
+                "factions": [
+                    {"id": 11, "name": "Dawn Covenant (Fanatic)", "type": "traditionalist", "approval": 88, "support": 64.0},
+                    {"id": 12, "name": "Civic Concord", "type": "progressive", "approval": 72, "support": 36.0},
+                ],
                 "planets": [
                     {
                         "id": 1, "planet_id": 11, "name": "Sanctuary", "system": "Aurelia", "class": "Gaia", "class_key": "pc_gaia",
@@ -748,11 +770,15 @@ def build_demo_state(preset_id: str = "une-452", *,
         snapshot["campaign"]["required_dlcs"] = labels
     snapshot["campaign"]["dlc_summary"] = active_dlcs(snapshot["campaign"]["required_dlcs"], version)
     snapshot.setdefault("technology", {})["overview"] = web_research_overview(snapshot)
-    for planet in snapshot.get("planets", []):
-        planet["recommendation"] = planet_recommendation(
-            planet, snapshot["player"]["net"],
-            profile=snapshot["player"].get("profile"), snapshot=snapshot,
-        )
+    planets = snapshot.get("planets", [])
+    for planet in planets:
+        planet["recommendation"] = evaluate_colony(planet, planets, snapshot)
+    order = {"urgent": 0, "watch": 1, "growth": 2, "stable": 3}
+    planets.sort(key=lambda item: (
+        VERDICT_ORDER.get(item["recommendation"].get("verdict", ""), 9),
+        order.get(item["recommendation"].get("level", "stable"), 9),
+        item["name"],
+    ))
     # Build two synthetic earlier trend points with lower metrics and tech progress.
     hist_early = copy.deepcopy(snapshot)
     hist_early["date"] = "2270.01.01" if preset_id == "une-452" else "2280.01.01" if preset_id == "willpower-460" else "2258.01.01"

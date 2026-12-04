@@ -18,7 +18,7 @@ from stellaris_guide.game_rules import (
     suggest_action,
 )
 from stellaris_guide.playbooks import load_playbooks, match_playbook
-from stellaris_guide.saves import parse_save_bytes, planet_recommendation
+from stellaris_guide.saves import evaluate_colony, parse_save_bytes, planet_recommendation
 from stellaris_guide.server import record_feedback
 from stellaris_guide.strategy import make_plan, resource_steps
 from stellaris_guide.ui_menus import (
@@ -483,6 +483,256 @@ class PlaybooksOutcomesFeedbackAndDemoTests(unittest.TestCase):
         self.assertNotIn("F4 (Economy)", grad["ui_path"])
         self.assertIn("Alloy Foundries", grad["ui_path"])
         self.assertIn("Economic Policy", grad["ui_path"])
+
+
+class ColonyIntelligenceTests(unittest.TestCase):
+    def test_verdict_labels_crime_overbuilding_workforce_starved_and_built_skip(self):
+        base_snap = {
+            "campaign": {"required_dlcs": [], "mods": []},
+            "player": {
+                "stock": {"minerals": 800, "energy": 800},
+                "stock_known": {"minerals": True, "energy": True},
+                "net": {"energy": 30.0, "minerals": 40.0, "food": 20.0, "consumer_goods": 15.0, "alloys": 40.0, "trade": 30.0},
+                "profile": {"is_gestalt": False, "is_machine": False, "is_hive": False, "is_nomad": False, "uses_food": True, "uses_consumer_goods": True},
+            },
+            "technology": {"researched_status": "complete", "researched": {"tech_mineral_purification_1": 1}},
+        }
+        # 1. Attention Needed on Crime >= 30%.
+        crime_colony = {
+            "id": 1, "name": "Vega II", "size": 16, "pops": 20, "designation": "Generator World",
+            "designation_key": "col_generator", "stability": 60.0, "crime": 35.0,
+            "free_housing": 5.0, "free_amenities": 6.0, "jobs": [], "produces": {"energy": 40.0},
+            "upkeep": {}, "profits": {"energy": 40.0}, "building_types": [],
+        }
+        ev_crime = evaluate_colony(crime_colony, [crime_colony], base_snap)
+        self.assertEqual(ev_crime["verdict"], "fix_now")
+        self.assertEqual(ev_crime["verdict_label"], "Attention Needed")
+        self.assertIn("Precinct", ev_crime["action"])
+
+        # 2. Stable (do not overbuild) when healthy + >= 3 open jobs and no active deficit.
+        overbuilt = {
+            "id": 2, "name": "Procyon IV", "size": 13, "pops": 10, "designation": "Tech-World",
+            "designation_key": "col_research", "stability": 72.0, "crime": 2.0,
+            "free_housing": 6.0, "free_amenities": 8.0,
+            "jobs": [{"type": "researcher", "filled": 4.0, "capacity": 8.0, "limit": 8.0, "disabled": False}],
+            "produces": {"unity": 5.0}, "upkeep": {}, "profits": {}, "building_types": [],
+        }
+        ev_stable = evaluate_colony(overbuilt, [overbuilt], base_snap)
+        self.assertEqual(ev_stable["verdict"], "keep_as_is")
+        self.assertEqual(ev_stable["verdict_label"], "Stable")
+        self.assertIn("do not overbuild", ev_stable["title"].lower())
+
+        # 3. Workforce-starved + active Mineral, Exotic Gas & Food deficits => Optimize Job/Role (never Stable!).
+        starved_snap = json.loads(json.dumps(base_snap))
+        starved_snap["player"]["net"].update({"food": -12.0, "minerals": -20.0, "exotic_gases": -2.0, "alloys": -5.0})
+        starved_col = {
+            **overbuilt, "name": "Sirius Prime", "designation": "Colony", "designation_key": "col_colony",
+            "upkeep": {"exotic_gases": 2.0}, "profits": {"exotic_gases": -2.0},
+        }
+        ev_rebal = evaluate_colony(starved_col, [starved_col], starved_snap)
+        self.assertEqual(ev_rebal["verdict"], "rebalance")
+        self.assertEqual(ev_rebal["verdict_label"], "Optimize Job/Role")
+        self.assertIn("do not add empty districts", ev_rebal["action"].lower())
+        self.assertIn("exotic gases", ev_rebal["secondary"].lower())
+
+        # 4. Contribute to Empire + already-built unique building is skipped.
+        mining_col = {
+            "id": 3, "name": "Tau Ceti III", "size": 19, "pops": 26, "designation": "Mining World",
+            "designation_key": "col_mining", "stability": 75.0, "crime": 4.0,
+            "free_housing": 5.0, "free_amenities": 6.0,
+            "jobs": [{"type": "miner", "filled": 9.5, "capacity": 10.0, "limit": 10.0, "disabled": False}],
+            "produces": {"minerals": 50.0}, "upkeep": {}, "profits": {"minerals": 50.0},
+            "building_types": [],
+        }
+        min_def_snap = json.loads(json.dumps(base_snap))
+        min_def_snap["player"]["net"]["minerals"] = -15.0
+        ev_build1 = evaluate_colony(mining_col, [mining_col], min_def_snap)
+        self.assertEqual(ev_build1["verdict"], "build_for_empire")
+        self.assertEqual(ev_build1["verdict_label"], "Contribute to Empire")
+        self.assertIn("Mineral Purification Plants", ev_build1["action"])
+
+        mining_col_built = {**mining_col, "building_types": ["building_mineral_purification_plant"]}
+        ev_build2 = evaluate_colony(mining_col_built, [mining_col_built], min_def_snap)
+        self.assertIn("Mining District", ev_build2["action"])
+
+        # 5. Machine Gestalt ignores Food deficit automatically.
+        mach_snap = json.loads(json.dumps(base_snap))
+        mach_snap["player"]["net"]["food"] = -25.0
+        mach_snap["player"]["profile"].update({"is_gestalt": True, "is_machine": True, "uses_food": False, "uses_consumer_goods": False})
+        ev_mach = evaluate_colony(overbuilt, [overbuilt], mach_snap)
+        self.assertEqual(ev_mach["verdict"], "keep_as_is")
+
+    def test_save_parsing_strategic_resources_buildings_ascension_and_factions(self):
+        game = (
+            'player={\n\t0={\n\t\tcountry=0\n\t}\n}\n'
+            'buildings={\n\t101={\n\t\ttype="building_mineral_purification_plant"\n\t}\n}\n'
+            'pop_factions={\n\t1={\n\t\tcountry=0\n\t\ttype="progressive"\n\t\tfaction_approval=0.82\n\t\tsupport=0.55\n\t}\n'
+            '\t2={\n\t\tcountry=9\n\t\ttype="imperialist"\n\t\tfaction_approval=0.30\n\t\tsupport=0.40\n\t}\n}\n'
+            'colony={\n\t5={\n\t\tfinal_designation="col_mining"\n\t\tstability=75\n\t\tcrime=5\n'
+            '\t\tnum_sapient_pops=2000\n\t\tfree_housing=400\n\t\tfree_amenities=500\n'
+            '\t\tplanetary_ascension_tier=2\n\t\tbuildings_cache={ 101 }\n'
+            '\t\tproduces={ minerals=40 }\n\t\tupkeep={ exotic_gases=2 }\n\t\tprofits={ minerals=40 exotic_gases=-2 }\n\t}\n}\n'
+            'planets={\n\tplanet={\n\t\t10={\n\t\t\tcolony=5\n\t\t\tplanet_class="pc_arid"\n\t\t\tplanet_size=18\n\t\t\tname={ key="NAME_Sirius" }\n\t\t}\n\t}\n}\n'
+            'country={\n\t0={\n\t\ttype="default"\n\t\towned_planets={ 5 }\n'
+            '\t\tgovernment={\n\t\t\tauthority="auth_democratic"\n\t\t}\n'
+            '\t\tresource_stockpile={ minerals=500 exotic_gases=12 }\n'
+            '\t\tbudget={\n\t\t\tincome={ minerals=50 exotic_gases=1 }\n\t\t\texpenses={ minerals=20 exotic_gases=3 }\n\t\t}\n\t}\n}\n'
+        )
+        snap = parse_save_bytes(_zip_save(META_452, game), "autosave.sav")
+        self.assertEqual(snap["player"]["stock"]["exotic_gases"], 12.0)
+        self.assertEqual(snap["player"]["net"]["exotic_gases"], -2.0)
+        self.assertEqual(len(snap["factions"]), 1)
+        self.assertEqual(snap["factions"][0]["approval"], 82)
+        col = snap["planets"][0]
+        self.assertEqual(col["building_types"], ["building_mineral_purification_plant"])
+        self.assertEqual(col["ascension_tier"], 2)
+        self.assertIn(col["recommendation"]["verdict_label"], ("Attention Needed", "Optimize Job/Role", "Contribute to Empire", "Stable"))
+
+        # Demo states expose approved verdict labels, KPIs, purpose & factions.
+        une = build_demo_state("une-452")["snapshot"]
+        self.assertEqual(len(une["planets"]), 3)
+        self.assertTrue(une["factions"])
+        self.assertTrue(all(p["recommendation"].get("verdict_label") for p in une["planets"]))
+        self.assertEqual(build_demo_state("gestalt-452")["snapshot"].get("factions", []), [])
+        # Verify no duplicated "supports:" phrasing in demo colony reasons.
+        for p in une["planets"]:
+            self.assertNotIn("aligned to supports:", (p["recommendation"].get("reason") or "").lower())
+
+    def test_edge_cases_and_failure_paths(self):
+        from stellaris_guide.web_bridge import public_snapshot
+
+        base_snap = {
+            "campaign": {"required_dlcs": [], "mods": []},
+            "player": {
+                "stock": {"minerals": 800, "energy": 800},
+                "stock_known": {"minerals": True, "energy": True},
+                "net": {"energy": 30.0, "minerals": 40.0, "food": 20.0, "consumer_goods": 15.0, "alloys": 40.0, "trade": 30.0},
+                "net_known": {"energy": True, "minerals": True, "food": True, "consumer_goods": True, "alloys": True, "trade": True},
+                "profile": {"is_gestalt": False, "is_machine": False, "is_hive": False, "is_nomad": False, "uses_food": True, "uses_consumer_goods": True},
+            },
+            "technology": {"researched_status": "complete", "researched": {"tech_mineral_purification_1": 1, "tech_power_hub_1": 1}},
+        }
+
+        # 1. None / missing colony fields do not crash evaluate_colony() or planet_recommendation().
+        sparse_planet = {
+            "id": 99, "stability": None, "crime": None, "free_housing": None,
+            "free_amenities": None, "designation_key": None,
+            "profits": {"energy": None, "minerals": -2.0}, "upkeep": {"exotic_gases": None},
+            "building_types": 12345,  # non-list malformed input
+        }
+        ev_sparse = evaluate_colony(sparse_planet, [sparse_planet], base_snap)
+        self.assertIn(ev_sparse["verdict"], ("fix_now", "rebalance", "build_for_empire", "keep_as_is"))
+
+        # 2. workforce_pct == 0 renders "0% utilized" (never "?%") and empty jobs renders "workforce ready" (never "ready%").
+        zero_wf_snap = json.loads(json.dumps(base_snap))
+        zero_wf_snap["player"]["net"]["minerals"] = -10.0
+        zero_wf_col = {
+            "id": 10, "name": "Empty Frontier", "size": 16, "pops": 4, "designation": "Mining World",
+            "designation_key": "col_mining", "stability": 70.0, "crime": 0.0, "free_housing": 5.0,
+            "free_amenities": 5.0,
+            "jobs": [{"type": "miner", "filled": 0.0, "capacity": 6.0, "limit": 6.0, "disabled": False}],
+            "produces": {}, "upkeep": {}, "profits": {}, "building_types": [],
+        }
+        ev_zero = evaluate_colony(zero_wf_col, [zero_wf_col], zero_wf_snap)
+        self.assertEqual(ev_zero["verdict"], "rebalance")
+        self.assertIn("0% utilized", ev_zero["reason"])
+        self.assertNotIn("?%", ev_zero["reason"])
+
+        no_jobs_col = {**zero_wf_col, "jobs": [], "produces": {"minerals": 2.0}}
+        ev_nojobs = evaluate_colony(no_jobs_col, [no_jobs_col], zero_wf_snap)
+        self.assertEqual(ev_nojobs["verdict"], "build_for_empire")
+        self.assertIn("workforce ready", ev_nojobs["reason"])
+        self.assertNotIn("ready%", ev_nojobs["reason"])
+        self.assertNotIn("aligned to supports:", ev_nojobs["reason"].lower())
+
+        # 3. Specialized raw world (col_generator with < 8 output) matches Energy bottleneck, not Food.
+        multi_def_snap = json.loads(json.dumps(base_snap))
+        multi_def_snap["player"]["net"].update({"food": -10.0, "energy": -15.0, "alloys": -5.0})
+        gen_col = {
+            "id": 11, "name": "Volta II", "size": 18, "pops": 16, "designation": "Generator World",
+            "designation_key": "col_generator", "stability": 74.0, "crime": 0.0, "free_housing": 5.0,
+            "free_amenities": 6.0, "jobs": [], "produces": {"energy": 4.0}, "upkeep": {}, "profits": {},
+            "building_types": ["building_energy_nexus"],  # Tier-2 upgrade already built => skip Tier-1 Energy Grid!
+        }
+        ev_gen = evaluate_colony(gen_col, [gen_col], multi_def_snap)
+        self.assertEqual(ev_gen["verdict"], "build_for_empire")
+        self.assertIn("energy", ev_gen["title"].lower())
+        self.assertIn("Generator District", ev_gen["action"])
+        self.assertNotIn("Energy Grid", ev_gen["action"])
+
+        # 4. Negative alloys labeled "Alloy deficit", and net_known=False skips unknown zeroed rates.
+        unknown_net_snap = json.loads(json.dumps(base_snap))
+        unknown_net_snap["player"]["net"] = {"alloys": 0.0, "trade": 0.0}
+        unknown_net_snap["player"]["net_known"] = {"alloys": False, "trade": False}
+        healthy_col = {**gen_col, "designation": "Tech-World", "designation_key": "col_research", "building_types": []}
+        ev_unknown = evaluate_colony(healthy_col, [healthy_col], unknown_net_snap)
+        self.assertEqual(ev_unknown["verdict"], "build_for_empire")
+        self.assertIn("research", ev_unknown["title"].lower())
+
+        alloy_def_snap = json.loads(json.dumps(base_snap))
+        alloy_def_snap["player"]["net"]["alloys"] = -8.0
+        forge_col = {**gen_col, "designation": "Forge World", "designation_key": "col_foundry", "building_types": []}
+        ev_alloy = evaluate_colony(forge_col, [forge_col], alloy_def_snap)
+        self.assertIn("Alloy deficit (-8.0/mo)", ev_alloy["empire_need"])
+
+        # 5. Gestalt Deviancy >= 30%, Overcrowding (<0), Tight Housing (0..2), Excess Amenities (>20), Disabled jobs.
+        gestalt_snap = json.loads(json.dumps(base_snap))
+        gestalt_snap["player"]["profile"].update({"is_gestalt": True, "is_hive": True, "uses_consumer_goods": False})
+        dev_col = {**healthy_col, "crime": 34.0}
+        ev_dev = evaluate_colony(dev_col, [dev_col], gestalt_snap)
+        self.assertEqual(ev_dev["verdict"], "fix_now")
+        self.assertIn("deviancy", ev_dev["title"].lower())
+
+        crowd_col = {**healthy_col, "free_housing": -2.0}
+        ev_crowd = evaluate_colony(crowd_col, [crowd_col], base_snap)
+        self.assertEqual(ev_crowd["verdict"], "fix_now")
+        self.assertIn("overcrowding", ev_crowd["title"].lower())
+
+        tight_col = {**healthy_col, "free_housing": 1.0}
+        ev_tight = evaluate_colony(tight_col, [tight_col], base_snap)
+        self.assertEqual(ev_tight["verdict"], "build_for_empire")
+        self.assertIn("housing", ev_tight["title"].lower())
+
+        excess_amen_col = {**healthy_col, "free_amenities": 26.0}
+        ev_amen = evaluate_colony(excess_amen_col, [excess_amen_col], base_snap)
+        self.assertEqual(ev_amen["verdict"], "rebalance")
+        self.assertIn("Entertainers", ev_amen["action"])
+
+        disabled_col = {
+            **healthy_col,
+            "jobs": [{"type": "researcher", "filled": 4.0, "capacity": 4.0, "limit": 0.0, "disabled": True}],
+        }
+        ev_dis = evaluate_colony(disabled_col, [disabled_col], base_snap)
+        self.assertEqual(ev_dis["verdict"], "rebalance")
+        self.assertIn("disabled", ev_dis["action"].lower())
+
+        # 6. Nomad isolation: no settled colony purpose even if a planet record exists.
+        nomad_snap = json.loads(json.dumps(base_snap))
+        nomad_snap["player"]["profile"]["is_nomad"] = True
+        ev_nomad = evaluate_colony(healthy_col, [healthy_col], nomad_snap)
+        self.assertIsNone(ev_nomad["purpose"])
+        self.assertIn("Arkship", ev_nomad["empire_need"])
+
+        # 7. Foreign faction with nested country=0 does NOT leak as player's faction, and public_snapshot strips hidden rival data.
+        tricky_game = (
+            'player={\n\t0={\n\t\tcountry=0\n\t}\n}\n'
+            'pop_factions={\n'
+            '\t1={\n    country=0\n    type="progressive"\n    faction_approval=0.75\n    support=0.5\n\t}\n'
+            '\t2={\n\t\ttype="imperialist"\n\t\tparameter={\n\t\t\tcountry=0\n\t\t}\n\t\tfaction_approval=0.20\n\t\tsupport=0.9\n\t}\n'
+            '\t3={\n\t\tcountry=5\n\t\ttype="xenoist"\n\t\tparameter={\n\t\t\tcountry=0\n\t\t}\n\t\tfaction_approval=0.90\n\t}\n'
+            '}\n'
+            'country={\n\t0={\n\t\ttype="default"\n\t\towned_planets={ }\n'
+            '\t\tgovernment={\n\t\t\tauthority="auth_democratic"\n\t\t}\n'
+            '\t\tresource_stockpile={ minerals=500 }\n\t}\n}\n'
+        )
+        tricky_snap = parse_save_bytes(_zip_save(META_452, tricky_game), "autosave.sav")
+        self.assertEqual(len(tricky_snap["factions"]), 1)
+        self.assertEqual(tricky_snap["factions"][0]["id"], 1)
+        self.assertEqual(tricky_snap["factions"][0]["approval"], 75)
+        tricky_snap["contacts"] = [{"id": 5, "name": "Rival", "hidden": {"stock": {"exotic_gases": 99}}}]
+        pub = public_snapshot(tricky_snap, spoilers_active=False)
+        self.assertNotIn("hidden", pub["contacts"][0])
+        self.assertEqual(len(pub["factions"]), 1)
 
 
 if __name__ == "__main__":

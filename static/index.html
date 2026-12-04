@@ -69,10 +69,12 @@
       </section>
 
       <section id="view-planets" class="view">
-        <div class="split-view">
-          <article class="panel list-panel"><div class="panel-head"><div><span class="eyebrow">YOUR COLONIES</span><h2>Build priority</h2></div><span id="planet-count" class="tag"></span></div><div id="planet-list" class="select-list"></div></article>
+        <div id="colony-context-strip" class="colony-context-strip" hidden></div>
+        <div id="planets-split-wrap" class="split-view">
+          <article class="panel list-panel"><div class="panel-head"><div><span class="eyebrow">YOUR COLONIES</span><h2>Build priority</h2></div><span id="planet-count" class="tag"></span></div><div id="planet-controls" class="planet-controls" hidden></div><div id="planet-list" class="select-list"></div></article>
           <article id="planet-detail" class="panel detail-panel"></article>
         </div>
+        <article id="planet-matrix-panel" class="panel matrix-panel" hidden></article>
       </section>
 
       <section id="view-empires" class="view">
