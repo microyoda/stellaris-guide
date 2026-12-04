@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from .dlcs import has_dlc, normalize_dlc_id
+from .ui_menus import compose_menu_paths
 
 
 PLAYBOOK_FILE = Path(__file__).with_name("playbooks.json")
@@ -73,6 +74,12 @@ def load_playbooks(path=PLAYBOOK_FILE):
                 or not set(record["ui_paths"]) <= {"default", "gestalt", "hive", "machine", "nomad"}
                 or not all(isinstance(v, str) and 1 <= len(v) <= 220 for v in record["ui_paths"].values())):
             raise ValueError("Invalid playbook ui_paths")
+        if "menu_refs" in record and (
+                not isinstance(record["menu_refs"], dict)
+                or not set(record["menu_refs"]) <= {"default", "gestalt", "hive", "machine", "nomad"}
+                or not all(isinstance(v, list) and v and all(isinstance(ref, str) and 1 <= len(ref) <= 80 for ref in v)
+                           for v in record["menu_refs"].values())):
+            raise ValueError("Invalid playbook menu_refs")
         if "hotkey" in record and (not isinstance(record["hotkey"], str) or len(record["hotkey"]) > 64):
             raise ValueError("Invalid playbook hotkey")
         if record["applies_to"] == "deficit" and (
@@ -125,7 +132,7 @@ def _rules_status(record, snapshot):
     return record["rules_status"]
 
 
-def match_playbook(record, snapshot, goal):
+def match_playbook(record, snapshot, goal, *, game_dir: str = ""):
     """Return a display record or None; missing facts remain an investigation."""
     if record["strategy_status"] == "retired":
         return None
@@ -165,9 +172,24 @@ def match_playbook(record, snapshot, goal):
         result["required_dlcs"] = required_dlcs
     if record.get("base_game_alternative"):
         result["base_game_alternative"] = record["base_game_alternative"]
+    menu_refs = record.get("menu_refs") or {}
     ui_paths = record.get("ui_paths") or {}
-    if ui_paths:
-        profile = (snapshot.get("player") or {}).get("profile") or {}
+    profile = (snapshot.get("player") or {}).get("profile") or {}
+    if menu_refs:
+        refs = (
+            (menu_refs.get("nomad") if profile.get("is_nomad") else None)
+            or (menu_refs.get("machine") if profile.get("is_machine") else None)
+            or (menu_refs.get("hive") if profile.get("is_hive") else None)
+            or (menu_refs.get("gestalt") if profile.get("is_gestalt") else None)
+            or menu_refs.get("default")
+        )
+        if refs:
+            nav = compose_menu_paths(refs, planet=(planet or {}).get("name", ""), game_dir=game_dir)
+            if nav["ui_path"]:
+                result["ui_path"] = nav["ui_path"]
+            if nav["hotkey"]:
+                result["hotkey"] = nav["hotkey"]
+    elif ui_paths:
         resolved_path = (
             (ui_paths.get("nomad") if profile.get("is_nomad") else None)
             or (ui_paths.get("machine") if profile.get("is_machine") else None)
@@ -177,6 +199,6 @@ def match_playbook(record, snapshot, goal):
         )
         if resolved_path:
             result["ui_path"] = resolved_path
-    if record.get("hotkey"):
+    if record.get("hotkey") and not result.get("hotkey"):
         result["hotkey"] = record["hotkey"]
     return result

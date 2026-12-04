@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "baseline_release": "4.5.2/4.6.0",
+  "source_note": "Verified against live Stellaris 4.5/4.6 Left Sidebar screenshot. F1-F10 map to top 10 sidebar items (customizable via sidebar gear icon) and auto-sync from local common/defines/*.txt when game_dir is set.",
+  "menus": {
+    "left_sidebar": {
+      "label": "Left Sidebar",
+      "kind": "root",
+      "parent": null,
+      "sidebar_id": null,
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "outliner": {
+      "label": "Outliner",
+      "kind": "root",
+      "parent": null,
+      "sidebar_id": null,
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "outliner_planet": {
+      "label": "Planets → {planet}",
+      "kind": "panel",
+      "parent": "outliner",
+      "sidebar_id": null,
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false,
+      "hint": "Click {planet} in Outliner"
+    },
+    "planet_surface": {
+      "label": "Surface",
+      "kind": "subtab",
+      "parent": "outliner_planet",
+      "sidebar_id": null,
+      "default_hotkey": null,
+      "subtab_key": "Z",
+      "hotkey_fixed": true
+    },
+    "planet_buildings": {
+      "label": "Buildings",
+      "kind": "section",
+      "parent": "planet_surface",
+      "sidebar_id": null,
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "planet_districts": {
+      "label": "Districts",
+      "kind": "section",
+      "parent": "planet_surface",
+      "sidebar_id": null,
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "planet_population": {
+      "label": "Population",
+      "kind": "subtab",
+      "parent": "outliner_planet",
+      "sidebar_id": null,
+      "default_hotkey": null,
+      "subtab_key": "X",
+      "hotkey_fixed": true
+    },
+    "outliner_fleet": {
+      "label": "Fleets → Select Arkship",
+      "kind": "panel",
+      "parent": "outliner",
+      "sidebar_id": null,
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false,
+      "hint": "Click Arkship in Outliner"
+    },
+    "situation_log": {
+      "label": "Situation Log",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "situation",
+      "default_hotkey": "F1",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "government": {
+      "label": "Government",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "government",
+      "default_hotkey": "F2",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "policies": {
+      "label": "Policies",
+      "kind": "subtab",
+      "parent": "government",
+      "sidebar_id": "policies",
+      "default_hotkey": null,
+      "subtab_key": "X",
+      "hotkey_fixed": false
+    },
+    "edicts": {
+      "label": "Edicts",
+      "kind": "subtab",
+      "parent": "government",
+      "sidebar_id": "edicts",
+      "default_hotkey": null,
+      "subtab_key": "C",
+      "hotkey_fixed": false
+    },
+    "society_management": {
+      "label": "Society Management",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "society_management",
+      "default_hotkey": "F3",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "traditions": {
+      "label": "Traditions",
+      "kind": "subtab",
+      "parent": "society_management",
+      "sidebar_id": "traditions",
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "technology": {
+      "label": "Technology",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "technology",
+      "default_hotkey": "F4",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "leaders": {
+      "label": "Leaders",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "leaders",
+      "default_hotkey": "F5",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "species": {
+      "label": "Species",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "species",
+      "default_hotkey": "F6",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "planets_sectors": {
+      "label": "Colonies and Sectors",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "planets_and_sectors",
+      "default_hotkey": "F7",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "expansion_planner": {
+      "label": "Expansion Planner",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "expansion_planner",
+      "default_hotkey": "F8",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "fleet_manager": {
+      "label": "Fleet Management",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "fleet_manager",
+      "default_hotkey": "F9",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "ship_designer": {
+      "label": "Ship Designer",
+      "kind": "subtab",
+      "parent": "fleet_manager",
+      "sidebar_id": "ship_designer",
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "contacts": {
+      "label": "Contacts",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "contacts",
+      "default_hotkey": "F10",
+      "subtab_key": null,
+      "hotkey_fixed": false
+    },
+    "discoveries": {
+      "label": "Discoveries",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "discoveries",
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false,
+      "hint": "Left Sidebar → Discoveries (no default hotkey)"
+    },
+    "claims": {
+      "label": "Claims",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "claims",
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false,
+      "hint": "Left Sidebar → Claims (no default hotkey)"
+    },
+    "market": {
+      "label": "Market",
+      "kind": "sidebar",
+      "parent": "left_sidebar",
+      "sidebar_id": "market",
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false,
+      "hint": "Left Sidebar → Market (no hotkey)"
+    },
+    "starbases": {
+      "label": "Starbases",
+      "kind": "panel",
+      "parent": "outliner",
+      "sidebar_id": null,
+      "default_hotkey": null,
+      "subtab_key": null,
+      "hotkey_fixed": false,
+      "hint": "Outliner → Starbases"
+    }
+  }
+}

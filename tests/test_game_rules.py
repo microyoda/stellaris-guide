@@ -21,6 +21,12 @@ from stellaris_guide.playbooks import load_playbooks, match_playbook
 from stellaris_guide.saves import parse_save_bytes, planet_recommendation
 from stellaris_guide.server import record_feedback
 from stellaris_guide.strategy import make_plan, resource_steps
+from stellaris_guide.ui_menus import (
+    apply_partial_patch,
+    installed_sidebar_shortcuts,
+    load_menu_graph,
+    resolve_menu_path,
+)
 from stellaris_guide.web_bridge import (
     build_demo_state,
     generate_static_demo_bundle,
@@ -372,6 +378,111 @@ class PlaybooksOutcomesFeedbackAndDemoTests(unittest.TestCase):
         # 7. Invalid card_key rejected by record_feedback.
         with self.assertRaises(ValueError):
             record_feedback({"rating": "useful", "card_key": "BAD KEY!\n"}, s1)
+
+    def test_ui_menu_graph_local_defines_partial_patch_and_alloys_fix(self):
+        # Baseline menu resolution verified against Stellaris 4.5/4.6 sidebar screenshot:
+        # Market has NO default hotkey; Government is F2; Technology is F4; Fleet Management is F9; Contacts is F10.
+        mkt = resolve_menu_path("market", target="Buy Minerals")
+        self.assertEqual(mkt["ui_path"], "Left Sidebar → Market → Buy Minerals")
+        self.assertEqual(mkt["hotkey"], "Left Sidebar → Market (no hotkey)")
+        self.assertNotIn("F4", mkt["ui_path"])
+        self.assertNotIn("F3", mkt["hotkey"])
+
+        ed = resolve_menu_path("edicts", target="Capacity Subsidies")
+        self.assertIn("Government", ed["ui_path"])
+        self.assertIn("Edicts (C)", ed["ui_path"])
+        self.assertEqual(ed["hotkey"], "Default F2 + C (sidebar)")
+        self.assertEqual(resolve_menu_path("technology")["hotkey"], "Default F4 (sidebar)")
+        self.assertEqual(resolve_menu_path("fleet_manager")["hotkey"], "Default F9 (sidebar)")
+        self.assertEqual(resolve_menu_path("contacts")["hotkey"], "Default F10 (sidebar)")
+
+        # Local defines extraction: positional with empty "" slots, pair syntax, oversized guard & stale subtab clearing.
+        installed_sidebar_shortcuts.cache_clear()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ddir = root / "common" / "defines"
+            ddir.mkdir(parents=True)
+            (ddir / "00_defines.txt").write_text(
+                'NInterface = {\n'
+                '  TOPBAR_BUTTONS_PRIORITY = { "contacts" "situation" "market" "edicts" }\n'
+                '  TOPBAR_BUTTONS_SHORTCUTS = { "F1" "" "F3" "F7" }\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            local = installed_sidebar_shortcuts(str(root))
+            self.assertEqual(local["contacts"], "F1")
+            self.assertNotIn("situation", local)
+            self.assertEqual(local["market"], "F3")
+            self.assertEqual(local["edicts"], "F7")
+            resolved_local = resolve_menu_path("edicts", target="Mining Subsidies", game_dir=str(root))
+            self.assertEqual(resolved_local["hotkey_source"], "local_defines")
+            self.assertEqual(resolved_local["hotkey"], "F7")
+            self.assertEqual(resolved_local["ui_path"], "Left Sidebar → Edicts → Mining Subsidies")
+
+            # Key-value pair syntax also supported.
+            (ddir / "00_defines.txt").write_text(
+                'NInterface = { TOPBAR_BUTTONS_SHORTCUTS = { "market" "F4" "policies" "F6" } }\n',
+                encoding="utf-8",
+            )
+            installed_sidebar_shortcuts.cache_clear()
+            pair_local = installed_sidebar_shortcuts(str(root))
+            self.assertEqual(pair_local["market"], "F4")
+            self.assertEqual(pair_local["policies"], "F6")
+
+            # Oversized defines file fails closed cleanly.
+            (ddir / "99_huge.txt").write_bytes(b"a" * 2_100_000)
+            installed_sidebar_shortcuts.cache_clear()
+            self.assertEqual(installed_sidebar_shortcuts(str(root)), {})
+
+            # Partial runtime override patches only one node, handles unhashable parent safely, and lets child hotkey win.
+            g = load_menu_graph(overrides={
+                "market": {"hotkey": "F4", "parent": ["bad"]},
+                "government": {"hotkey": "F1"},
+                "edicts": {"hotkey": "F7"},
+            })
+            self.assertEqual(g["market"]["hotkey"], "F4")
+            self.assertEqual(g["market"]["hotkey_source"], "override")
+            self.assertEqual(g["contacts"]["hotkey"], "F10")
+            child_win = resolve_menu_path("edicts", overrides={"government": {"hotkey": "F2"}, "edicts": {"hotkey": "F7"}})
+            self.assertTrue(child_win["hotkey"].startswith("F7"))
+
+            # Partial file patch updates a single node and rejects invalid/cyclic inputs.
+            copy_json = root / "ui_menus.json"
+            copy_json.write_text(Path("stellaris_guide/ui_menus.json").read_text(encoding="utf-8"), encoding="utf-8")
+            apply_partial_patch({"policies": {"default_hotkey": "F6", "parent": "left_sidebar"}}, path=copy_json)
+            patched = json.loads(copy_json.read_text(encoding="utf-8"))
+            self.assertEqual(patched["menus"]["policies"]["default_hotkey"], "F6")
+            self.assertIsNone(patched["menus"]["market"]["default_hotkey"])
+            with self.assertRaises(ValueError):
+                apply_partial_patch({"unknown_menu": {"default_hotkey": "F1"}}, path=copy_json)
+            with self.assertRaises(ValueError):
+                apply_partial_patch({"market": {"default_hotkey": "INVALID_KEY"}}, path=copy_json)
+            with self.assertRaises(ValueError):
+                apply_partial_patch({"government": {"parent": "edicts"}}, path=copy_json)
+            with self.assertRaises(ValueError):
+                apply_partial_patch({"market": {"parent": "market"}}, path=copy_json)
+            with self.assertRaises(ValueError):
+                apply_partial_patch({"market": {"hotkey_fixed": "false"}}, path=copy_json)
+            with self.assertRaises(ValueError):
+                apply_partial_patch({"market": {"sidebar_id": "BAD ID!"}}, path=copy_json)
+
+        # Colony playbook substitutes actual colony name instead of "target colony".
+        records = {r["id"]: r for r in load_playbooks()}
+        gestalt = build_demo_state("gestalt-452")["snapshot"]
+        pb_ges = match_playbook(records["unstable-colony"], gestalt, {"key": "colony:2"})
+        self.assertIn("Grid-01", pb_ges["ui_path"])
+
+        # Gradual Alloys fix must NEVER point to Subsidies edicts or wrong F4/F3 shortcuts.
+        alloy_snap = build_demo_state("une-452")["snapshot"]
+        alloy_snap.pop("resource_runway", None)
+        alloy_snap["player"]["stock"]["alloys"] = 1200.0
+        alloy_snap["player"]["net"]["alloys"] = -15.0
+        asteps = resource_steps(alloy_snap, "alloys")
+        grad = next(s for s in asteps if "gradual alloys" in s["action"].lower())
+        self.assertNotIn("Subsidies", grad["ui_path"])
+        self.assertNotIn("F4 (Economy)", grad["ui_path"])
+        self.assertIn("Alloy Foundries", grad["ui_path"])
+        self.assertIn("Economic Policy", grad["ui_path"])
 
 
 if __name__ == "__main__":

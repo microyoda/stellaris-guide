@@ -13,6 +13,8 @@ const PYTHON_FILES = [
   'question_context.py',
   'guide_topics.py',
   'advice.py',
+  'ui_menus.py',
+  'ui_menus.json',
   'game_rules.py',
   'game_rules.json',
   'tech_graph.json',

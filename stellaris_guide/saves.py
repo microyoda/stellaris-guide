@@ -533,18 +533,20 @@ def planet_recommendation(planet: dict, empire_net: dict,
     is_nomad = bool(prof.get("is_nomad"))
     uses_cg = prof.get("uses_consumer_goods", not is_gestalt)
     if is_nomad:
+        from .ui_menus import resolve_menu_path
+        ark_nav = resolve_menu_path("outliner_fleet", target="Onboard Modules", game_dir=game_dir)
         if stability < 25:
             return {"level": "urgent", "title": "Stabilize onboard Arkship",
                     "action": f"On {planet['name']}, raise stability immediately: inspect onboard amenities, quarters, and Governor/Captain assignments.",
                     "reason": f"Stability is {stability:.0f}%, below 25%, which risks unrest.",
-                    "ui_path": "Outliner → Fleets → Select Arkship → Onboard Modules",
-                    "hotkey": "F9"}
+                    "ui_path": ark_nav["ui_path"],
+                    "hotkey": ark_nav["hotkey"]}
         if amenities < 0:
             return {"level": "urgent" if amenities < -5 or stability < 40 else "watch", "title": "Add onboard amenities",
                     "action": f"On {planet['name']}, check onboard amenity jobs or Arkship modules before expanding further.",
                     "reason": f"Onboard amenities are {signed_num(amenities)}.",
-                    "ui_path": "Outliner → Fleets → Select Arkship → Onboard Modules",
-                    "hotkey": "F9"}
+                    "ui_path": ark_nav["ui_path"],
+                    "hotkey": ark_nav["hotkey"]}
         return {"level": "stable", "title": "Manage via Arkships & Waylines",
                 "action": "Nomadic empires focus on Arkship modules, Waystations, and Waylines rather than settled colony districts.",
                 "reason": "Stability and onboard amenities are currently comfortable."}

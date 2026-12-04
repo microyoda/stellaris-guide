@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "baseline_release": "4.6.0",
-  "source_note": "Derived structural mechanics graph (IDs, costs, jobs, tech/DLC prerequisites, empire applicability, UI paths). No copyrighted game text.",
+  "source_note": "Derived structural mechanics graph (IDs, costs, jobs, tech/DLC prerequisites, empire applicability, UI menu node refs). No copyrighted game text.",
   "rules": {
     "building_holo_theatres": {
       "kind": "building",
@@ -14,8 +14,7 @@
       "jobs": ["entertainer"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Holo-Theatres",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_luxury_residence": {
       "kind": "building",
@@ -28,8 +27,7 @@
       "jobs": [],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Luxury Residences",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_precinct_house": {
       "kind": "building",
@@ -42,8 +40,7 @@
       "jobs": ["enforcer"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Precinct Houses",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_maintenance_depot": {
       "kind": "building",
@@ -56,8 +53,7 @@
       "jobs": ["maintenance_drone"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Maintenance Depot",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_drone_storage": {
       "kind": "building",
@@ -70,8 +66,7 @@
       "jobs": [],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Drone Storage",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_hive_warren": {
       "kind": "building",
@@ -84,8 +79,7 @@
       "jobs": [],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Hive Warren",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_sentinel_posts": {
       "kind": "building",
@@ -98,8 +92,7 @@
       "jobs": ["patrol_drone"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Sentinel Posts",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_commercial_zone": {
       "kind": "building",
@@ -112,8 +105,7 @@
       "jobs": ["trader", "clerk"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Commercial Zones",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_foundry_1": {
       "kind": "building",
@@ -126,8 +118,7 @@
       "jobs": ["foundry", "fabricator", "alloy_drone"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Alloy Foundries",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_factory_1": {
       "kind": "building",
@@ -140,8 +131,7 @@
       "jobs": ["artisan"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Civilian Industries",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_mineral_purification_plant": {
       "kind": "building",
@@ -154,8 +144,7 @@
       "jobs": ["miner", "mining_drone"],
       "requires_tech": ["tech_mineral_purification_1"],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Mineral Purification Plants",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_energy_grid": {
       "kind": "building",
@@ -168,8 +157,7 @@
       "jobs": ["technician", "technician_drone"],
       "requires_tech": ["tech_power_hub_1"],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Energy Grid",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "building_food_processing_facility": {
       "kind": "building",
@@ -182,8 +170,7 @@
       "jobs": ["farmer", "agri_drone"],
       "requires_tech": ["tech_food_processing_1"],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Buildings → Food Processing Facilities",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_buildings"
     },
     "district_city": {
       "kind": "district",
@@ -196,8 +183,7 @@
       "jobs": ["clerk"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Districts → City District",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_districts"
     },
     "district_hive": {
       "kind": "district",
@@ -210,8 +196,7 @@
       "jobs": ["maintenance_drone"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Districts → Hive District",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_districts"
     },
     "district_nexus": {
       "kind": "district",
@@ -224,8 +209,7 @@
       "jobs": ["maintenance_drone"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Districts → Nexus District",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_districts"
     },
     "district_mining": {
       "kind": "district",
@@ -238,8 +222,7 @@
       "jobs": ["miner", "mining_drone"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Districts → Mining District",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_districts"
     },
     "district_generator": {
       "kind": "district",
@@ -252,8 +235,7 @@
       "jobs": ["technician", "technician_drone"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Districts → Generator District",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_districts"
     },
     "district_farming": {
       "kind": "district",
@@ -266,8 +248,7 @@
       "jobs": ["farmer", "agri_drone"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Districts → Agriculture District",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_districts"
     },
     "district_industrial": {
       "kind": "district",
@@ -280,8 +261,7 @@
       "jobs": ["foundry", "artisan", "fabricator", "alloy_drone"],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "Outliner → Planets → {planet} → Surface → Districts → Industrial District",
-      "hotkey": "Click {planet} in Outliner"
+      "menu_id": "planet_districts"
     },
     "capacity_subsidies": {
       "kind": "edict",
@@ -294,8 +274,7 @@
       "jobs": [],
       "requires_tech": ["tech_power_hub_1"],
       "required_dlc": [],
-      "ui_path": "F3 → Edicts & Campaigns → Capacity Subsidies",
-      "hotkey": "F3"
+      "menu_id": "edicts"
     },
     "mining_subsidies": {
       "kind": "edict",
@@ -308,8 +287,7 @@
       "jobs": [],
       "requires_tech": ["tech_mineral_purification_1"],
       "required_dlc": [],
-      "ui_path": "F3 → Edicts & Campaigns → Mining Subsidies",
-      "hotkey": "F3"
+      "menu_id": "edicts"
     },
     "farming_subsidies": {
       "kind": "edict",
@@ -322,8 +300,7 @@
       "jobs": [],
       "requires_tech": ["tech_food_processing_1"],
       "required_dlc": [],
-      "ui_path": "F3 → Edicts & Campaigns → Farming Subsidies",
-      "hotkey": "F3"
+      "menu_id": "edicts"
     },
     "fortify_the_border": {
       "kind": "edict",
@@ -336,8 +313,7 @@
       "jobs": [],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "F3 → Edicts & Campaigns → Fortify the Border",
-      "hotkey": "F3"
+      "menu_id": "edicts"
     },
     "economic_policy": {
       "kind": "policy",
@@ -350,8 +326,7 @@
       "jobs": [],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "F3 → Policies → Economic Policy",
-      "hotkey": "F3"
+      "menu_id": "policies"
     },
     "trade_policy": {
       "kind": "policy",
@@ -364,8 +339,7 @@
       "jobs": [],
       "requires_tech": [],
       "required_dlc": [],
-      "ui_path": "F3 → Policies → Trade Policy",
-      "hotkey": "F3"
+      "menu_id": "policies"
     },
     "arkship_weapon_preference": {
       "kind": "policy",
@@ -378,8 +352,7 @@
       "jobs": [],
       "requires_tech": [],
       "required_dlc": ["nomads"],
-      "ui_path": "F3 → Policies → Arkship Weapon Preference",
-      "hotkey": "F3"
+      "menu_id": "policies"
     },
     "waystation_defense_preference": {
       "kind": "policy",
@@ -392,8 +365,7 @@
       "jobs": [],
       "requires_tech": [],
       "required_dlc": ["nomads"],
-      "ui_path": "F3 → Policies → Waystation Defense Preference",
-      "hotkey": "F3"
+      "menu_id": "policies"
     }
   }
 }

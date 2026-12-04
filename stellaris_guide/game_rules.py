@@ -18,6 +18,7 @@ from .dlcs import (
     normalize_dlc_id,
 )
 from .saves import block, display_token, matching_brace, pretty_tech
+from .ui_menus import resolve_menu_path
 
 RULES_FILE = Path(__file__).with_name("game_rules.json")
 TOP_ENTRY = re.compile(r"(?m)^([a-z][a-z0-9_]{1,80})\s*=\s*\{")
@@ -320,8 +321,12 @@ def suggest_action(problem: str, snapshot: dict, planet: dict | None = None,
         action = f"Research {pretty_tech(elig['missing_techs'][0])} to unlock {name}"
     elif elig["status"] == "insufficient_resources":
         action = f"Save for {name}" + (f" on {planet_name}" if planet and rule.get("kind") in ("building", "district") else "")
-    ui_path = str(rule.get("ui_path") or "").replace("{planet}", planet_name) or None
-    hotkey = str(rule.get("hotkey") or "").replace("{planet}", planet_name) or None
+    if rule.get("menu_id"):
+        nav = resolve_menu_path(rule["menu_id"], target=name, planet=planet_name, game_dir=game_dir)
+        ui_path, hotkey = nav["ui_path"], nav["hotkey"]
+    else:
+        ui_path = str(rule.get("ui_path") or "").replace("{planet}", planet_name) or None
+        hotkey = str(rule.get("hotkey") or "").replace("{planet}", planet_name) or None
     return {
         "rule_id": rule_id, "name": name, "kind": rule.get("kind"),
         "action": action, "ui_path": ui_path, "hotkey": hotkey,
@@ -329,7 +334,9 @@ def suggest_action(problem: str, snapshot: dict, planet: dict | None = None,
         "tech_route_target": elig["missing_techs"][0] if elig["status"] == "blocked_tech" and elig["missing_techs"] else None,
         "alternatives": [
             {"rule_id": cid, "name": crule.get("name", cid), "kind": crule.get("kind"),
-             "status": celig["status"], "ui_path": str(crule.get("ui_path") or "").replace("{planet}", planet_name)}
+             "status": celig["status"],
+             "ui_path": (resolve_menu_path(crule["menu_id"], target=crule.get("name", cid), planet=planet_name, game_dir=game_dir)["ui_path"]
+                         if crule.get("menu_id") else str(crule.get("ui_path") or "").replace("{planet}", planet_name))}
             for cid, crule, celig in candidates[1:3]
         ],
     }

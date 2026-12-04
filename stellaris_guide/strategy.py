@@ -8,6 +8,7 @@ from pathlib import Path
 from .dlcs import detect_dlc_drift, has_dlc, parse_release_tuple
 from .game_rules import suggest_action
 from .playbooks import load_playbooks, match_playbook
+from .ui_menus import compose_menu_paths, resolve_menu_path
 
 
 PLAYBOOKS = load_playbooks()
@@ -192,12 +193,13 @@ def resource_steps(snapshot, resource, game_dir=""):
     runway = snapshot.get("resource_runway", {}).get(resource) or resource_runway(snapshot, resource)
     suggested = suggest_action(resource, snapshot, planet=None if is_nomad else planet, game_dir=game_dir)
     if is_nomad:
+        nav = compose_menu_paths(["outliner_fleet:Onboard Modules & Waylines", "policies"], game_dir=game_dir)
         actions.append(step(
             f"Check your Arkship onboard jobs, Waylines, and Operational Reserves for {label}.",
             "Nomadic empires gather and route resources through Arkships, Waystations, and Waylines rather than fixed colonies.",
             "Confirm Waystation protection, Logistics Ships, and Arkship modules in game.",
-            ui_path="Outliner → Fleets → Select Arkship → Onboard Modules / Waylines",
-            hotkey="F9 (Fleet Manager) / F3 (Policies)",
+            ui_path=nav["ui_path"],
+            hotkey=nav["hotkey"],
         ))
         if suggested and suggested.get("kind") in ("edict", "policy"):
             actions.append(step(
@@ -222,22 +224,26 @@ def resource_steps(snapshot, resource, game_dir=""):
             ))
         open_jobs = open_job_count(planet, resource)
         if open_jobs is not None and open_jobs > 0:
+            pop_nav = resolve_menu_path("planet_population", target=f"Prioritize {job_label}",
+                                        planet=planet["name"], game_dir=game_dir)
             actions.append(step(
                 f"Check whether {planet['name']} can fill its open {job_label} jobs.",
                 f"The save records {open_jobs:g} allowed but unfilled job capacity; new capacity alone will not produce more {label}.",
                 "Check available workforce, job priority, stability and upkeep on this colony; workers cannot move between planets instantly.",
-                ui_path=f"Outliner → Planets → {planet['name']} → Population → Prioritize {job_label}",
-                hotkey=f"Click {planet['name']} in Outliner",
+                ui_path=pop_nav["ui_path"],
+                hotkey=pop_nav["hotkey"],
             ))
         elif open_jobs == 0:
             job = matched_job or {}
             if job.get("limit", 0) < job.get("capacity", 0) and job.get("filled", 0) < job.get("capacity", 0):
+                pop_nav = resolve_menu_path("planet_population", target=f"Restore {job_label} limit",
+                                            planet=planet["name"], game_dir=game_dir)
                 actions.append(step(
                     f"Review {planet['name']}'s {job_label} job limit before adding capacity.",
                     f"The save records {job['filled']:g} filled, {job['limit']:g} allowed and {job['capacity']:g} capacity.",
                     "Check why the jobs are limited and whether workers and upkeep can support enabling them.",
-                    ui_path=f"Outliner → Planets → {planet['name']} → Population → Restore {job_label} limit",
-                    hotkey=f"Click {planet['name']} in Outliner",
+                    ui_path=pop_nav["ui_path"],
+                    hotkey=pop_nav["hotkey"],
                 ))
             elif suggested:
                 actions.append(step(
@@ -274,36 +280,56 @@ def resource_steps(snapshot, resource, game_dir=""):
             if resource == "trade" else
             f"Buy a temporary {label} buffer in the in-game Market."
         )
-        market_path = ("F4 → Market → Sell Surplus for Trade" if resource == "trade"
-                       else f"F4 → Market → Buy {label.title()}")
+        market_target = "Sell Surplus for Trade" if resource == "trade" else f"Buy {label.title()}"
+        market_nav = resolve_menu_path("market", target=market_target, game_dir=game_dir)
         actions.insert(0, step(
             market_action,
             f"Saved stock {runway['stock']:,.1f}, net {signed(runway['net'])}/month: about {runway['months']:g} months at this rate.",
             "Check current Market price, Trade balance and market fee (30% base); a purchase does not repair the monthly deficit.",
-            ui_path=market_path,
-            hotkey="F4",
+            ui_path=market_nav["ui_path"],
+            hotkey=market_nav["hotkey"],
         ))
     elif runway["status"] == "depleting":
+        planet_name = planet["name"] if planet else ""
+        if is_nomad:
+            grad_refs = ["outliner_fleet:Onboard Modules & Waylines", "market"]
+        elif resource == "alloys":
+            grad_refs = (
+                ["planet_districts:Industrial District", "planet_buildings:Alloy Foundries", "fleet_manager:Review fleet upkeep"]
+                if profile.get("is_gestalt") else
+                ["planet_districts:Industrial District", "planet_buildings:Alloy Foundries", "policies:Economic Policy"]
+            )
+        elif resource == "consumer_goods":
+            grad_refs = ["planet_districts:Industrial District", "planet_buildings:Civilian Industries", "policies:Economic Policy / Trade Policy"]
+        elif resource == "trade":
+            grad_refs = (
+                ["planet_population:Logistics Drones", "starbases:Crew Quarters"]
+                if profile.get("is_gestalt") else
+                ["planet_buildings:Commercial Zones", "starbases:Crew Quarters", "policies:Trade Policy"]
+            )
+        else:
+            grad_refs = [f"planet_districts:{district} District", "edicts:Subsidies", "market"]
+        grad_nav = compose_menu_paths(grad_refs, planet=planet_name, game_dir=game_dir)
         actions.append(step(
             f"Plan a gradual {label} production or upkeep fix.",
             f"Saved stock {runway['stock']:,.1f}, net {signed(runway['net'])}/month: about {runway['months']:g} months at this rate.",
             "Check the next autosave and in-game resource breakdown; saved rates can change.",
-            ui_path="F4 (Economy) / F3 → Edicts (Subsidies)",
-            hotkey="F4 / F3",
+            ui_path=grad_nav["ui_path"],
+            hotkey=grad_nav["hotkey"],
         ))
     return actions[:3] or [step(f"Inspect the {label} breakdown in game.",
                               "No suitable colony details were readable.",
                               "Do not order a build until eligibility is confirmed.")]
 
 
-def fleet_steps(snapshot):
+def fleet_steps(snapshot, game_dir=""):
     player = snapshot["player"]
     profile = player.get("profile") or {}
     rec = snapshot.get("ship_builds", {}).get("recommendation", {})
     policies = snapshot.get("policies", {})
     actions = []
     if player["net"].get("alloys", 0) <= 0:
-        actions.extend(resource_steps(snapshot, "alloys")[:1])
+        actions.extend(resource_steps(snapshot, "alloys", game_dir=game_dir)[:1])
     elif rec.get("design_id"):
         upkeep_note = (" (and food if using a biological shipset)"
                        if profile.get("shipset_kind") == "biological" else "")
@@ -649,7 +675,7 @@ def make_plan(snapshot, history, stored=None, game_dir=""):
         target = max(3000, int(power * 1.5))
         goals.append(goal("fleet", "Build a credible fleet",
                           f"Use {signed(alloys)} monthly alloys to work toward roughly {target:,} fleet power.",
-                          year + 5, "military", power, target, fleet_steps(snapshot)))
+                          year + 5, "military", power, target, fleet_steps(snapshot, game_dir=game_dir)))
     urgent = ([] if profile.get("is_nomad") else [
         p for p in snapshot.get("planets", [])
         if p.get("recommendation", {}).get("level") == "urgent"
@@ -697,7 +723,7 @@ def make_plan(snapshot, history, stored=None, game_dir=""):
     goals = [enrich_goal(item, snapshot) for item in goals]
     for item in goals:
         for record in PLAYBOOKS:
-            matched = match_playbook(record, snapshot, item)
+            matched = match_playbook(record, snapshot, item, game_dir=game_dir)
             if matched:
                 item["playbook"] = matched
                 break
