@@ -636,34 +636,31 @@ def route_targets(snapshot: dict, game_dir: str) -> list[dict]:
             for key, rule in sorted(rules.items(), key=lambda entry: (entry[1]["name"], entry[0]))]
 
 
-def research_overview(snapshot: dict, game_dir: str) -> dict:
-    """Labels and tier progress for the three research slots, scoped to one save."""
+def research_overview(snapshot: dict, game_dir: str, *,
+                      playstyle: str = "auto", ascension: str = "auto") -> dict:
+    """Labels, dynamic T1-T5 frontier tier gates, and Gameplay Tech Path plan for one save."""
+    from .tech_paths import evaluate_tech_plan, frontier_tier_gates
     campaign = snapshot.get("campaign", {})
-    if campaign.get("installed", {}).get("version_match") != "match":
-        return {"status": "unverified", "labels": {}, "gates": {}}
     technology = snapshot.get("technology", {})
     if technology.get("researched_status") != "complete":
-        return {"status": "unverified", "labels": {}, "gates": {}}
-    rules, thresholds = installed_rules(game_dir, str(campaign.get("installed", {}).get("version") or ""))
+        return {"status": "unverified", "labels": {}, "gates": {}, "plan": None}
+    version_ok = campaign.get("installed", {}).get("version_match") == "match"
+    rules, thresholds = (
+        installed_rules(game_dir, str(campaign.get("installed", {}).get("version") or ""))
+        if version_ok else ({}, {})
+    )
     if not rules:
-        return {"status": "unverified", "labels": {}, "gates": {}}
-    researched = set(technology.get("researched", {}))
+        # Keep gates unverified when installed base-game files don't match,
+        # while still offering Gameplay Tech Path guidance from the bundled structural graph.
+        from .web_bridge import load_tech_graph
+        g_rules, g_gates, _, _ = load_tech_graph()
+        plan = evaluate_tech_plan(snapshot, g_rules, g_gates, playstyle=playstyle, ascension=ascension, partial=True) if g_rules else None
+        return {"status": "unverified", "labels": {}, "gates": {}, "plan": plan}
     labels = {}
-    gates = {}
     mods = bool(campaign.get("mods"))
-    for area, branch in technology.get("branches", {}).items():
+    for branch in technology.get("branches", {}).values():
         relevant = [branch.get("current_id"), *(branch.get("alternative_ids") or [])]
         labels.update({key: rules[key]["name"] for key in relevant if key in rules})
-        count = sum(key in researched and rule["area"] == area and rule["tier"] == 1
-                    for key, rule in rules.items())
-        required = thresholds.get(2)
-        completed = [rules[key]["name"] for key in researched
-                     if key in rules and rules[key]["area"] == area and rules[key]["tier"] == 1]
-        candidates = [{"id": key, "name": rules[key]["name"]} for key in branch.get("alternative_ids", [])
-                      if key in rules and rules[key]["tier"] == 1]
-        gates[area] = {"tier": 2, "count": count, "required": required,
-                       "display_count": count,
-                       "status": ("unverified" if mods or required is None else
-                                  "open" if count >= required else "closed"),
-                       "completed": sorted(completed), "on_cards": candidates}
-    return {"status": "limited" if mods else "verified_base_game", "labels": labels, "gates": gates}
+    gates = frontier_tier_gates(snapshot, rules, thresholds, partial=False)
+    plan = evaluate_tech_plan(snapshot, rules, thresholds, playstyle=playstyle, ascension=ascension, partial=False)
+    return {"status": "limited" if mods else "verified_base_game", "labels": labels, "gates": gates, "plan": plan}

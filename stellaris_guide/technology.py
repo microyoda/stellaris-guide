@@ -43,13 +43,15 @@ def focus_path(game_dir: str, branch: str, researched: set[str],
         if profile.get("is_nomad"):
             candidates = ("tech_arkship_tier_2", "tech_arkship_tier_3", "tech_military_arkship", "tech_destroyers", "tech_cruisers", "tech_battleships")
         elif profile.get("shipset_kind") == "biological":
-            candidates = ("tech_stingers", "tech_harbingers", "tech_weavers", "tech_destroyers", "tech_cruisers", "tech_battleships")
+            candidates = ("tech_starbase_3", "tech_starbase_4", "tech_starbase_5", "tech_alloys_2", "tech_mega_engineering")
         else:
             candidates = ("tech_destroyers", "tech_cruisers", "tech_battleships")
     elif branch == "physics" and net.get("energy", 0) < 20:
         candidates = ("tech_power_plant_2", "tech_power_plant_3", "tech_power_plant_4")
     elif branch == "society":
         soc_candidates: list[str] = []
+        if profile.get("shipset_kind") == "biological":
+            soc_candidates.extend(("tech_weavers", "tech_harbingers", "tech_stingers"))
         if release and release >= (4, 6, 0):
             soc_candidates.append("tech_galactic_administration")
         if profile.get("uses_food", True) and net.get("food", 0) < 10:

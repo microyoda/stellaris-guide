@@ -17,6 +17,8 @@ const PYTHON_FILES = [
   'ui_menus.json',
   'game_rules.py',
   'game_rules.json',
+  'tech_paths.py',
+  'tech_paths.json',
   'tech_graph.json',
   'web_bridge.py',
 ];
@@ -81,6 +83,13 @@ def _dispatch_tech_route(snapshot_json, target):
         "route": web_bridge.web_route_for_target(snap, target),
         "targets": web_bridge.web_route_targets(snap),
     }, ensure_ascii=False)
+
+def _dispatch_tech_plan(snapshot_json, playstyle, ascension):
+    snap = json.loads(snapshot_json)
+    return json.dumps(
+        web_bridge.web_tech_plan(snap, playstyle=playstyle, ascension=ascension),
+        ensure_ascii=False,
+    )
 `);
       self.postMessage({type: 'status', message: 'In-browser engine ready'});
       return pyodide;
@@ -153,6 +162,18 @@ async function handleMessage(event) {
         const out = fn(
           JSON.stringify(payload.snapshot || {}),
           String(payload.target || ''),
+        );
+        result = JSON.parse(out);
+      } finally {
+        fn.destroy();
+      }
+    } else if (action === 'tech_plan') {
+      const fn = py.globals.get('_dispatch_tech_plan');
+      try {
+        const out = fn(
+          JSON.stringify(payload.snapshot || {}),
+          String(payload.playstyle || 'auto'),
+          String(payload.ascension || 'auto'),
         );
         result = JSON.parse(out);
       } finally {

@@ -25,6 +25,7 @@
     plan: 'sg_web_plan_v1',
     config: 'sg_web_config_v1',
     watchlist: 'sg_web_tech_watchlist_v1',
+    techPrefs: 'sg_web_tech_prefs_v1',
   };
   const readStore = (key, fallback) => {
     try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; }
@@ -163,14 +164,37 @@
     };
   }
 
+  function cloneState(obj) {
+    return obj ? JSON.parse(JSON.stringify(obj)) : obj;
+  }
+
+  async function applySavedTechPrefs(targetState) {
+    const snap = targetState?.snapshot;
+    const cid = campaignIdOf(snap);
+    if (!cid || !snap?.technology) return;
+    const savedPrefs = readStore(STORAGE.techPrefs, {})[cid];
+    if (!savedPrefs || (savedPrefs.playstyle === 'auto' && savedPrefs.ascension === 'auto')) return;
+    try {
+      const overview = await callWorker('tech_plan', {
+        snapshot: snap,
+        playstyle: savedPrefs.playstyle || 'auto',
+        ascension: savedPrefs.ascension || 'auto',
+      });
+      if (campaignIdOf(targetState?.snapshot) === cid && targetState?.snapshot?.technology) {
+        targetState.snapshot.technology.overview = overview;
+      }
+    } catch { /* fallback to auto plan */ }
+  }
+
   async function ensureDemoLoaded() {
     if (!demoBundle) {
       const res = await fetch('./demo-snapshots.json', {cache: 'no-store'});
       if (res.ok) demoBundle = await res.json();
     }
     if (!currentState && demoBundle?.states?.[currentDemoPreset]) {
-      currentState = enrichState(demoBundle.states[currentDemoPreset]);
+      currentState = enrichState(cloneState(demoBundle.states[currentDemoPreset]));
       currentDemoDlcs = [...(currentState.snapshot?.campaign?.dlc_summary?.saved_ids || [])];
+      if (workerReady) await applySavedTechPrefs(currentState);
     }
     return currentState;
   }
@@ -194,6 +218,7 @@
     loadedSaveToken = parsed.save_token || '';
     writeStore(STORAGE.plan, parsed.plan || plan);
     currentState = enrichState(parsed);
+    await applySavedTechPrefs(currentState);
     setStatus(`Loaded ${file.name} locally (never uploaded)`);
     if (typeof window.render === 'function') window.render(currentState);
     updateWebBar();
@@ -232,7 +257,7 @@
     loadedSaveToken = '';
     spoilerToken = '';
     if (dlcIds === null && demoBundle?.states?.[presetId] && !workerReady) {
-      currentState = enrichState(demoBundle.states[presetId]);
+      currentState = enrichState(cloneState(demoBundle.states[presetId]));
       currentDemoDlcs = [...(currentState.snapshot?.campaign?.dlc_summary?.saved_ids || [])];
     } else {
       const res = await callWorker('demo_state', {
@@ -242,6 +267,7 @@
       });
       currentState = enrichState(res);
       currentDemoDlcs = [...(currentState.snapshot?.campaign?.dlc_summary?.saved_ids || [])];
+      await applySavedTechPrefs(currentState);
     }
     if (typeof window.render === 'function') window.render(currentState);
     updateWebBar();
@@ -389,6 +415,7 @@
         }
         spoilerToken = enable ? activeScopeToken(updated.snapshot) : '';
         currentState = enrichState(updated);
+        await applySavedTechPrefs(currentState);
         return {ok: true, config: currentState.config};
       }
       if (path === '/api/config') {
@@ -536,6 +563,20 @@
         if (!target) throw new Error('Choose a technology target.');
         return await callWorker('tech_route', {snapshot, target});
       }
+      if (path === '/api/tech-plan') {
+        if (!snapshot) throw new Error('Load a save or demo campaign first.');
+        if (!cid || body.campaign_id !== cid) throw new Error('Selected campaign changed.');
+        const playstyle = String(body.playstyle || 'auto').slice(0, 40);
+        const ascension = String(body.ascension || 'auto').slice(0, 40);
+        const overview = await callWorker('tech_plan', {snapshot, playstyle, ascension});
+        const prefs = readStore(STORAGE.techPrefs, {});
+        prefs[cid] = {playstyle, ascension};
+        writeStore(STORAGE.techPrefs, prefs);
+        if (campaignIdOf(currentState?.snapshot) === cid && currentState?.snapshot?.technology) {
+          currentState.snapshot.technology.overview = overview;
+        }
+        return {ok: true, overview, tech_prefs: prefs[cid]};
+      }
       if (path === '/api/capture-targets') return {native: false, windows: [], stellaris: []};
       throw new Error('This desktop-only action is not used in browser web mode.');
     },
@@ -634,11 +675,12 @@
               <select id="web-route-select" class="web-select" aria-label="Choose target technology"></select>
             </div>
             <div class="web-route-shortcuts">
+              <button type="button" data-route-jump="tech_colonial_centralization">Colonial Centralization</button>
               <button type="button" data-route-jump="tech_cruisers">Cruisers</button>
               <button type="button" data-route-jump="tech_battleships">Battleships</button>
               <button type="button" data-route-jump="tech_mega_engineering">Mega Engineering</button>
               <button type="button" data-route-jump="tech_galactic_administration">Galactic Admin</button>
-              <button type="button" data-route-jump="tech_hyper_relays">Hyper Relays</button>
+              <button type="button" data-route-jump="tech_cosmogenesis_world">Synaptic Lathe</button>
               <button type="button" data-route-jump="tech_arkship_tier_3">Arkship Tier 3</button>
               <button type="button" data-route-jump="tech_galactic_halls">Galactic Halls</button>
             </div>

@@ -778,6 +778,8 @@ function renderSignature(data) {
     data?.status, data?.error, data?.demo_preset, data?.save_token,
     s?.path, s?.modified, s?.date, s?.version, s?.campaign?.id,
     s?.campaign?.required_dlcs, s?.technology?.overview?.status,
+    s?.technology?.overview?.plan?.active_playstyle,
+    s?.technology?.overview?.plan?.active_ascension,
     data?.config?.game_folder, data?.config?.provider, data?.config?.spoilers_active,
     data?.config?.fleet_limit, data?.pin?.key, (data?.history || []).length,
   ]);
@@ -804,6 +806,8 @@ function render(data, force = false) {
     if ($('colony-context-strip')) $('colony-context-strip').hidden = true;
     if ($('planet-controls')) $('planet-controls').hidden = true;
     if ($('planet-matrix-panel')) $('planet-matrix-panel').hidden = true;
+    if ($('tech-strategy-strip')) $('tech-strategy-strip').hidden = true;
+    if ($('tech-roadmap-panel')) $('tech-roadmap-panel').hidden = true;
     showNotice(data.error || 'Start Stellaris or choose the correct save folder in Settings.');
     return;
   }
@@ -1151,6 +1155,30 @@ function openSettings() {
 }
 
 document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => setView(tab.dataset.view)));
+let techPlanRequestSeq = 0;
+window.StellarisSelectTechPlan = async function selectTechPlan(playstyle, ascension) {
+  const campaignId = state?.snapshot?.campaign?.id;
+  if (!campaignId) return;
+  const seq = ++techPlanRequestSeq;
+  try {
+    setText('tech-route-status', 'Updating gameplay tech path…');
+    const result = await post('/api/tech-plan', {
+      campaign_id: campaignId,
+      playstyle: playstyle || 'auto',
+      ascension: ascension || 'auto',
+    });
+    if (seq !== techPlanRequestSeq || state?.snapshot?.campaign?.id !== campaignId) return;
+    if (result?.overview && state?.snapshot?.technology) {
+      state.snapshot.technology.overview = result.overview;
+      lastRenderKey = renderSignature(state);
+      renderTech(state.snapshot);
+    }
+    setText('tech-route-status', '');
+  } catch (error) {
+    if (seq !== techPlanRequestSeq) return;
+    setText('tech-route-status', error.message || 'Could not update gameplay tech path.');
+  }
+};
 async function openTechRouteTarget(target) {
   const campaign = state?.snapshot?.campaign?.id;
   if (!target || !campaign) return;

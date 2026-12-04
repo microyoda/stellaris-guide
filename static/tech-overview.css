@@ -17,3 +17,49 @@
 .planet-orb { position: relative; overflow: hidden; display: grid; place-items: center; }
 .planet-orb .sg-svg-art { width: 100%; height: 100%; display: block; }
 .planet-orb img:not([hidden]) + .sg-svg-art { display: none; }
+/* Gameplay Tech Strategy Strip, Roadmap & Scored Cards */
+.tech-strategy-strip{display:grid;gap:10px;padding:12px 15px;margin-bottom:14px;border:1px solid var(--line,#20364a);border-left:3px solid var(--teal,#58ded7);border-radius:11px;background:var(--surface,#0c1a2a);box-shadow:var(--shadow)}
+.tech-strategy-strip[hidden],.roadmap-panel[hidden],.cross-blocker-bar[hidden]{display:none!important}
+.strategy-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.strategy-group{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.path-pill{border:1px solid var(--line,#20364a);background:#091624;color:var(--muted,#89a0b2);border-radius:999px;padding:4px 10px;font-size:10.5px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.path-pill:hover{border-color:#2e7880;color:var(--text,#eef6fb)}
+.path-pill.active{background:#143642;border-color:var(--teal,#58ded7);color:#d8ffff;font-weight:600}
+.path-pill.tone-crisis.active{background:#341824;border-color:var(--coral,#ff8588);color:#ffc6c8}
+.path-pill .auto-dot{width:6px;height:6px;border-radius:50%;background:var(--teal,#58ded7);display:inline-block}
+.ascension-select{border:1px solid #355472;border-radius:8px;background:#081523;color:#d6e9f6;padding:4px 9px;font-size:10.5px;cursor:pointer}
+.roadmap-panel{border:1px solid var(--line,#20364a);border-radius:12px;background:#0a1827;padding:12px 14px;margin-bottom:14px}
+.roadmap-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.roadmap-head h2{margin:3px 0 2px;font-size:17px}
+.roadmap-head p{margin:0;font-size:11px;color:var(--muted,#89a0b2)}
+.roadmap-track{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px}
+.milestone-card{border:1px solid #223b50;border-top:2px solid var(--mcolor,#4b6b84);border-radius:9px;background:#0d1f31;padding:9px 10px;text-align:left;cursor:pointer;color:var(--text,#eef6fb);display:grid;gap:4px}
+.milestone-card:hover{border-color:var(--teal,#58ded7);background:#122a40}
+.milestone-card.area-physics{--mcolor:#5aaeff}.milestone-card.area-society{--mcolor:#45d38e}.milestone-card.area-engineering{--mcolor:#ffad54}
+.milestone-card.state-researched{opacity:.74;background:#0b2226}
+.milestone-card.state-saved_option{border-color:#e6ae4b;box-shadow:0 0 10px rgba(230,174,75,.14)}
+.milestone-top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:9px;letter-spacing:.4px;text-transform:uppercase;color:#89a5ba}
+.milestone-card strong{font-size:12px;line-height:1.25}
+.milestone-card small{font-size:10px;color:#93abc0;line-height:1.3}
+.m-badge{font-size:8.5px;padding:2px 6px;border-radius:999px;font-weight:700;letter-spacing:.3px;text-transform:uppercase}
+.m-badge.done{background:#123834;color:#7ef0d6;border:1px solid #296b61}
+.m-badge.cards{background:#3b2e13;color:#f5ce77;border:1px solid #7d6126}
+.m-badge.researching{background:#12304c;color:#85ccff;border:1px solid #2f699c}
+.m-badge.next{background:#172b3e;color:#b2cde0;border:1px solid #325470}
+.m-badge.blocked{background:#3a1c24;color:#ffafb4;border:1px solid #783948}
+.m-badge.asc{background:#231d42;color:#cdc4ff;border:1px solid #524596}
+.cross-blocker-bar{margin-top:10px;padding:8px 11px;border-radius:8px;border:1px solid #6b5225;background:#241d11;color:#f2ce85;font-size:11px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.cross-blocker-bar strong{color:#ffd98c}
+.slot-tier-tag{margin-left:auto;font-size:9.5px;padding:2px 7px;border-radius:999px;border:1px solid rgba(130,195,224,.3);color:#b7d4e6;background:#091a29}
+.research-option.dilute{opacity:.82}
+.card-badges{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 3px}
+.c-badge{font-size:9px;padding:2px 6px;border-radius:999px;font-weight:700;letter-spacing:.2px}
+.c-badge.top{background:#3e2f12;color:#ffd982;border:1px solid #8a6827}
+.c-badge.cross{background:#341c2a;color:#ffb4c4;border:1px solid #7f3d52}
+.c-badge.gate{background:#12343d;color:#8beee8;border:1px solid #2c7580}
+.c-badge.asc{background:#231c42;color:#cfc7ff;border:1px solid #574aa1}
+.c-badge.econ{background:#3b1b1e;color:#ffadb0;border:1px solid #7e3740}
+.c-badge.opt{background:#132333;color:#88a1b5;border:1px solid #284156;font-weight:500}
+.research-option-foot{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:2px}
+.tier-chip{font-size:9.5px;color:#87a2b8}
+.tier-tip{padding:7px 9px;border-left:2px solid var(--area,#58ded7);background:#0f2436;border-radius:0 6px 6px 0;font-size:11px;color:#cfe2ef;margin-top:8px}

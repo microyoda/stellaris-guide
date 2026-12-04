@@ -1,0 +1,286 @@
+{
+  "schema": 1,
+  "version": "4.6.0",
+  "source_note": "Declarative Gameplay Tech Paths and Ascension Overlays verified against stellaris_guide/tech_graph.json (Corona Borealis v4.6.0). Partially updatable per playstyle.",
+  "playstyles": [
+    {
+      "id": "balanced",
+      "label": "Balanced",
+      "title": "Balanced / Crisis-Ready — Adaptive All-Rounder",
+      "description": "Blends urgent economic fixes with core power spikes: Research Complexes, Colonial Centralization, Cruisers/Battleships, and Galactic Administration.",
+      "milestones": [
+        {"id": "tech_colonial_centralization", "why": "Unblocks Tier-2/3 upgrades in Physics, Society, and Engineering"},
+        {"id": "tech_basic_science_lab_2", "why": "Keeps research scaling ahead of Empire Size"},
+        {"id": "tech_cruisers", "why": "Core mid-game warship spike"},
+        {"id": "tech_alloys_2", "why": "Scales Forge output for fleet & starbases"},
+        {"id": "tech_galactic_administration", "why": "Unlocks extra Civic & 5th Council slot (4.6+)"},
+        {"id": "tech_battleships", "why": "Late-game fleet backbone & Mega-Engineering gateway"}
+      ],
+      "priority_techs": {
+        "physics": ["tech_basic_science_lab_2", "tech_administrative_ai", "tech_self_aware_logic", "tech_basic_science_lab_3", "tech_antimatter_power", "tech_zero_point_power", "tech_hyper_relays"],
+        "society": ["tech_planetary_unification", "tech_colonial_centralization", "tech_galactic_administration", "tech_doctrine_navy_size_1", "tech_doctrine_navy_size_2", "tech_ascension_theory"],
+        "engineering": ["tech_alloys_1", "tech_destroyers", "tech_cruisers", "tech_alloys_2", "tech_starbase_3", "tech_starbase_4", "tech_battleships", "tech_mega_engineering"]
+      },
+      "tips": {
+        "physics": "Keep Reactors and Research Labs ahead of fleet expansion; pick Self-Evolving Logic (+1 research alternative) for better deck control.",
+        "society": "Colonial Centralization -> Galactic Administration is the highest-value mid-game Society spine.",
+        "engineering": "Focus on Ship Hulls, Alloys, and Starbases; avoid researching every weapon type so core cards draw reliably."
+      }
+    },
+    {
+      "id": "tall_tech",
+      "label": "Tall Tech Rush",
+      "title": "Tall Tech Rush — Maximize Science per Empire Size",
+      "description": "Push Research Complexes, Dyson Swarm & Orbital Arc Furnace resource floors, Self-Evolving Logic (+1 card choice), and rapid Tier 4/5 jumps.",
+      "milestones": [
+        {"id": "tech_basic_science_lab_2", "why": "Early research lab upgrade"},
+        {"id": "tech_colonial_centralization", "why": "Cross-branch unlock for T3 Labs & Research Institute"},
+        {"id": "tech_dyson_swarm", "why": "0-pop Energy megastructure floor (Machine Age)", "fallback": "tech_self_aware_logic"},
+        {"id": "tech_orbital_arc_furnace", "why": "0-pop Minerals & Alloys floor (Machine Age)", "fallback": "tech_habitat_1"},
+        {"id": "tech_basic_science_lab_3", "why": "Top lab tier (needs Colonial Centralization)"},
+        {"id": "tech_zero_point_power", "why": "Gateway to Science Nexus & Mega-Engineering"}
+      ],
+      "priority_techs": {
+        "physics": ["tech_basic_science_lab_2", "tech_administrative_ai", "tech_self_aware_logic", "tech_dyson_swarm", "tech_basic_science_lab_3", "tech_global_research_initiative", "tech_sapient_ai", "tech_zero_point_power", "tech_science_nexus"],
+        "society": ["tech_planetary_unification", "tech_colonial_centralization", "tech_galactic_administration", "tech_ascension_theory"],
+        "engineering": ["tech_orbital_arc_furnace", "tech_exotic_gases", "tech_housing_2", "tech_habitat_1", "tech_starbase_4", "tech_starbase_5", "tech_battleships", "tech_mega_engineering"]
+      },
+      "tips": {
+        "physics": "Assign a Computing scientist to boost Labs & AI techs. Skip unrelated energy weapon lines to keep the Physics deck lean.",
+        "society": "Take Colonial Centralization immediately — it unlocks Advanced Research Complexes and Global Research Initiative.",
+        "engineering": "Orbital Arc Furnace frees miners to become Researchers; skip extra weapon trees until Battleships / Mega-Engineering."
+      }
+    },
+    {
+      "id": "military",
+      "label": "Military & Conquest",
+      "title": "Military & Conquest — Hull Tiers, Alloys & Weapon Discipline",
+      "description": "Hit Destroyers -> Cruisers -> Battleships -> Titans ahead of rivals, scale Alloy Mega-Forges & Naval Capacity, and avoid weapon-deck bloat.",
+      "milestones": [
+        {"id": "tech_alloys_1", "why": "Early Alloy production foundation"},
+        {"id": "tech_cruisers", "why": "Decisive mid-game warship spike"},
+        {"id": "tech_alloys_2", "why": "Doubles Forge capacity (needs Colonial Centralization)"},
+        {"id": "tech_doctrine_navy_size_2", "why": "Expands Naval Capacity to avoid upkeep penalties"},
+        {"id": "tech_battleships", "why": "Late-game artillery/carrier fleet backbone"},
+        {"id": "tech_titans", "why": "Fleet aura flagship & Colossus gateway (Apocalypse)", "fallback": "tech_mega_shipyard"}
+      ],
+      "priority_techs": {
+        "physics": ["tech_combat_computers_2", "tech_combat_computers_3", "tech_antimatter_power", "tech_zero_point_power", "tech_energy_lance_1"],
+        "society": ["tech_doctrine_navy_size_1", "tech_doctrine_fleet_size_1", "tech_colonial_centralization", "tech_doctrine_navy_size_2", "tech_doctrine_fleet_size_2", "tech_mega_shipyard"],
+        "engineering": ["tech_alloys_1", "tech_destroyers", "tech_afterburners_1", "tech_cruisers", "tech_alloys_2", "tech_strike_craft_2", "tech_missiles_3", "tech_battleships", "tech_thrusters_4", "tech_titans", "tech_colossus"]
+      },
+      "tips": {
+        "physics": "Prioritize Reactors, Shields, and Combat Computers; skip Energy weapons if your ships rely on Missiles/Strike Craft.",
+        "society": "Prioritize Naval Capacity & Fleet Command Limit doctrines and Colonial Centralization (for Alloy Mega-Forges).",
+        "engineering": "Voidcraft scientist boosts Cruisers, Battleships & Titans; stick to 1 weapon family to avoid diluting Engineering draws."
+      }
+    },
+    {
+      "id": "megastructures",
+      "label": "Megastructures",
+      "title": "Megastructures & Galactic Wonders — Mega-Engineering Rush",
+      "description": "Coordinate all 3 Mega-Engineering gateways (Zero-Point Power + Citadel/Arkship T3 + Battleships/Stingers) and Engineering Tier 5.",
+      "milestones": [
+        {"id": "tech_dyson_swarm", "why": "Early energy megastructure; owning one boosts Mega-Engineering odds", "fallback": "tech_hyper_relays"},
+        {"id": "tech_starbase_4", "why": "Required step toward Citadels (Eng T4)"},
+        {"id": "tech_zero_point_power", "why": "Mandatory Physics T4 prerequisite for Mega-Engineering"},
+        {"id": "tech_starbase_5", "why": "Citadels — Engineering T4 gateway for Mega-Engineering"},
+        {"id": "tech_battleships", "why": "Voidcraft T4 gateway for Mega-Engineering"},
+        {"id": "tech_mega_engineering", "why": "Unlocks Ring World, Dyson Sphere, Science Nexus & Matter Decompressor"}
+      ],
+      "priority_techs": {
+        "physics": ["tech_dyson_swarm", "tech_hyper_relays", "tech_antimatter_power", "tech_zero_point_power", "tech_gateway_activation", "tech_dyson_sphere", "tech_science_nexus", "tech_matter_decompressor", "tech_gateway_construction"],
+        "society": ["tech_colonial_centralization", "tech_galactic_administration", "tech_ascension_theory"],
+        "engineering": ["tech_orbital_arc_furnace", "tech_starbase_3", "tech_cruisers", "tech_starbase_4", "tech_starbase_5", "tech_battleships", "tech_mega_engineering", "tech_ring_world"]
+      },
+      "tips": {
+        "physics": "Rush Reactors (Antimatter -> Zero-Point Power) — Mega-Engineering cannot roll without Zero-Point Power.",
+        "society": "Ascension Theory (T4) adds an extra Ascension Perk slot for Master Builders / Galactic Wonders.",
+        "engineering": "Keep a Voidcraft scientist on Council and build a Dyson Swarm or Arc Furnace to multiply Mega-Engineering draw weight."
+      }
+    },
+    {
+      "id": "wide_economy",
+      "label": "Wide Economy",
+      "title": "Wide Economy & Expansion — Strategic Refineries & Terraforming",
+      "description": "Scale planet resource multipliers, Exotic Gas/Mote/Crystal refineries, Bureaucracy, Hyper Relays, and Terraforming across many colonies.",
+      "milestones": [
+        {"id": "tech_mineral_purification_2", "why": "Boosts Mining Worlds (needs Colonial Centralization)"},
+        {"id": "tech_exotic_gases", "why": "Prevents gas deficits when upgrading labs across wide borders"},
+        {"id": "tech_power_hub_2", "why": "Scales Generator Worlds empire-wide"},
+        {"id": "tech_terrestrial_sculpting", "why": "Unlocks terraforming for low-habitability space"},
+        {"id": "tech_ecological_adaptation", "why": "Terraform inhabited worlds without resettling pops"},
+        {"id": "tech_hyper_relays", "why": "Fast transit & sector capital bonuses across wide space (Overlord)", "fallback": "tech_climate_restoration"}
+      ],
+      "priority_techs": {
+        "physics": ["tech_power_plant_2", "tech_power_hub_1", "tech_volatile_motes", "tech_power_hub_2", "tech_hyper_relays", "tech_power_plant_3", "tech_gateway_activation"],
+        "society": ["tech_adaptive_bureaucracy", "tech_colonial_centralization", "tech_effective_bureaucracy", "tech_terrestrial_sculpting", "tech_ecological_adaptation", "tech_galactic_administration", "tech_climate_restoration"],
+        "engineering": ["tech_mineral_purification_1", "tech_alloys_1", "tech_luxuries_1", "tech_exotic_gases", "tech_rare_crystals", "tech_mineral_purification_2", "tech_alloys_2", "tech_luxuries_2"]
+      },
+      "tips": {
+        "physics": "Energy Nexus + Volatile Mote Plants + Hyper Relays keep wide empires solvent and mobile.",
+        "society": "Colonial Centralization + Ecological Adaptation unlock maximum productivity on marginal planets.",
+        "engineering": "Unlock Exotic Gas & Rare Crystal refineries before mass-upgrading Tier-2/3 buildings."
+      }
+    },
+    {
+      "id": "trade_ideology",
+      "label": "Trade & Ideology",
+      "title": "Trade, Diplomacy & 4.6 Willpower Ideology",
+      "description": "Unlock the 5th Council slot (Galactic Admin), Galactic Halls & Ideology Projection (Willpower 4.6), Federations, and Galactic Markets.",
+      "milestones": [
+        {"id": "tech_galactic_halls", "why": "4.6 Willpower · Unlocks Ideological Reach & Tenets", "fallback": "tech_federation_code"},
+        {"id": "tech_colonial_centralization", "why": "Prerequisite for Galactic Admin & Galactic Markets"},
+        {"id": "tech_galactic_administration", "why": "4.6+ · Unlocks 5th Council seat & +1 Civic"},
+        {"id": "tech_ideology_projection_1", "why": "4.6 Willpower · Spreads ideology across borders", "fallback": "tech_xeno_diplomacy"},
+        {"id": "tech_interstellar_economics", "why": "Mid-game Trade scaling & Market prerequisite"},
+        {"id": "tech_galactic_markets", "why": "Peak Trade & Stock Exchange upgrade"}
+      ],
+      "priority_techs": {
+        "physics": ["tech_basic_science_lab_2", "tech_hyper_relays", "tech_self_aware_logic", "tech_basic_science_lab_3", "tech_gateway_activation"],
+        "society": ["tech_federation_code", "tech_colonial_centralization", "tech_galactic_halls", "tech_xeno_diplomacy", "tech_galactic_administration", "tech_interstellar_economics", "tech_ideology_projection_1", "tech_galactic_markets", "tech_ideology_projection_2", "tech_ascension_theory"],
+        "engineering": ["tech_starbase_3", "tech_alloys_1", "tech_starbase_4", "tech_alloys_2", "tech_cruisers"]
+      },
+      "tips": {
+        "physics": "Hyper Relays and Gateways amplify trade protection and diplomatic projection.",
+        "society": "Statecraft scientist accelerates Galactic Admin, Federations, Trade, and Willpower Ideology cards.",
+        "engineering": "Maintain Starbase upgrades and Alloys for deterrence so rivals cannot interrupt soft-power play."
+      }
+    },
+    {
+      "id": "crisis",
+      "label": "Crisis / Cosmogenesis",
+      "tone": "crisis",
+      "title": "Crisis & Cosmogenesis Rush — Synaptic Lathe & Endgame Power",
+      "description": "Accelerate Science, Dark Matter, and Alloys toward Applied Infinity Theses, Synaptic Lathe, and Fallen Empire ships (or Colossus/Titans).",
+      "milestones": [
+        {"id": "tech_alloys_2", "why": "Fuels rapid Crisis fleets & megastructures"},
+        {"id": "tech_mine_dark_matter", "why": "Dark Matter economy for Cosmogenesis & endgame components"},
+        {"id": "tech_zero_point_power", "why": "Required for Dark Matter Power Core & late-game hulls"},
+        {"id": "tech_cosmogenesis_thesis", "why": "Cosmogenesis progression spine (Machine Age)", "fallback": "tech_battleships"},
+        {"id": "tech_cosmogenesis_world", "why": "Synaptic Lathe science engine (Machine Age)", "fallback": "tech_titans"},
+        {"id": "tech_cosmogenesis_battlecruiser", "why": "Fallen Empire Battlecruiser hull (Machine Age)", "fallback": "tech_colossus"}
+      ],
+      "priority_techs": {
+        "physics": ["tech_basic_science_lab_2", "tech_basic_science_lab_3", "tech_mine_dark_matter", "tech_zero_point_power", "tech_cosmogenesis_thesis", "tech_cosmogenesis_crisis_1", "tech_cosmogenesis_crisis_2", "tech_lathe_overclocker"],
+        "society": ["tech_colonial_centralization", "tech_doctrine_navy_size_2", "tech_galactic_administration", "tech_lathe_cogitator", "tech_cosmogenesis_harbinger", "tech_cosmogenesis_stinger"],
+        "engineering": ["tech_alloys_1", "tech_cruisers", "tech_alloys_2", "tech_battleships", "tech_cosmogenesis_world", "tech_cosmogenesis_escort", "tech_cosmogenesis_battlecruiser", "tech_titans", "tech_colossus"]
+      },
+      "tips": {
+        "physics": "Punch into Physics Tier 4/5 with 6 cards per tier to unlock Applied Infinity Thesis, Dark Matter, and Zero-Point Power.",
+        "society": "Prioritize Naval Capacity doctrines and Galactic Administration (extra Council slot accelerates Crisis science).",
+        "engineering": "Rush 6 Tier-4 Engineering techs to open Tier 5 for Synaptic Lathe & Cosmogenesis hulls (or Titans/Colossus)."
+      }
+    },
+    {
+      "id": "bio_fleet",
+      "label": "Bio-Fleet",
+      "special": "bio",
+      "title": "Bio-Fleet & Genetic Ecosystem — Society-Driven Organic Ships",
+      "description": "For Biological shipsets (BioGenesis): ship hulls live in Society! Rush Weavers -> Harbingers -> Stingers while Engineering pushes Starbases.",
+      "milestones": [
+        {"id": "tech_weavers", "why": "Support bio-ship hull (Society branch!)"},
+        {"id": "tech_colonial_centralization", "why": "Unblocks upgraded buildings across all branches"},
+        {"id": "tech_harbingers", "why": "Mid-game heavy bio-carrier (Society T3)"},
+        {"id": "tech_deep_space_citadel", "why": "Defensive chokepoint citadel (BioGenesis)", "fallback": "tech_gene_tailoring"},
+        {"id": "tech_stingers", "why": "Battleship-tier bio-hull; also satisfies Mega-Engineering!"},
+        {"id": "tech_mega_engineering", "why": "Unlocked via Stingers (Soc T4) + Citadels + Zero-Point Power"}
+      ],
+      "priority_techs": {
+        "physics": ["tech_basic_science_lab_2", "tech_antimatter_power", "tech_zero_point_power", "tech_basic_science_lab_3"],
+        "society": ["tech_weavers", "tech_genome_mapping", "tech_colonial_centralization", "tech_cloning", "tech_harbingers", "tech_deep_space_citadel", "tech_gene_tailoring", "tech_stingers", "tech_neuroregeneration"],
+        "engineering": ["tech_alloys_1", "tech_starbase_3", "tech_alloys_2", "tech_starbase_4", "tech_starbase_5", "tech_mega_engineering"]
+      },
+      "tips": {
+        "physics": "Focus on Reactors (Zero-Point Power) and Research Labs to support Bio-Fleets and Mega-Engineering.",
+        "society": "Society IS your primary ship branch! Assign a Biology scientist to accelerate Harbingers and Stingers.",
+        "engineering": "Skip mechanical Destroyer/Cruiser hulls if running pure Bio-Ships; push Starbases (Citadels) and Alloys."
+      }
+    },
+    {
+      "id": "nomad",
+      "label": "Nomad Arkships",
+      "special": "nomad",
+      "title": "Nomad Arkships & Waylines — Mobile Empire Progression",
+      "description": "Filters settled-planet bloat and prioritizes Arkship Tier II/III, Science/Civilian/Military Arkships, and Waystation upgrades.",
+      "milestones": [
+        {"id": "tech_waystation_2", "why": "Expands Wayline logistics & supply"},
+        {"id": "tech_arkship_construction", "why": "Foundation for specialized Arkship hulls"},
+        {"id": "tech_arkship_tier_2", "why": "Core mobile capital hull upgrade"},
+        {"id": "tech_science_arkship", "why": "Mobile research platform (Physics T3)"},
+        {"id": "tech_civilian_arkship", "why": "Mobile population & amenities (Society T3)"},
+        {"id": "tech_arkship_tier_3", "why": "Peak Arkship; also satisfies Mega-Engineering Citadels!"}
+      ],
+      "priority_techs": {
+        "physics": ["tech_science_arkship", "tech_antimatter_power", "tech_zero_point_power", "tech_mine_dark_matter", "tech_arkship_stellar_igniter"],
+        "society": ["tech_doctrine_navy_size_1", "tech_doctrine_fleet_size_1", "tech_civilian_arkship", "tech_doctrine_navy_size_2", "tech_doctrine_fleet_size_2"],
+        "engineering": ["tech_waystation_2", "tech_destroyers", "tech_arkship_construction", "tech_cruisers", "tech_waystation_3", "tech_arkship_tier_2", "tech_military_arkship", "tech_battleships", "tech_arkship_tier_3", "tech_arkship_planetary_refinery", "tech_mega_engineering"]
+      },
+      "tips": {
+        "physics": "Prioritize Science Arkship, Reactors, and Zero-Point Power for mobile energy & Mega-Engineering.",
+        "society": "Skip settled-planet capital/housing upgrades — focus on Civilian Arkship and Naval Capacity.",
+        "engineering": "Voidcraft scientist accelerates Arkship Tier II/III and Battleship hulls together."
+      }
+    }
+  ],
+  "ascensions": [
+    {
+      "id": "auto",
+      "label": "Auto (from save)",
+      "milestones": [],
+      "priority_techs": []
+    },
+    {
+      "id": "biological",
+      "label": "Biological / BioGenesis",
+      "milestones": [
+        {"id": "tech_genome_mapping", "why": "Ascension · Opens Biological / BioGenesis spine"},
+        {"id": "tech_cloning", "why": "Ascension · Cloning pop growth & BioGenesis branch"},
+        {"id": "tech_gene_tailoring", "why": "Ascension · Unlocks Purity & Mutation traits"}
+      ],
+      "priority_techs": ["tech_genome_mapping", "tech_vitality_boosters", "tech_cloning", "tech_gene_tailoring", "tech_glandular_acclimation", "tech_gene_expressions", "tech_gene_seed_purification"]
+    },
+    {
+      "id": "cybernetic",
+      "label": "Cybernetic",
+      "milestones": [
+        {"id": "tech_powered_exoskeletons", "why": "Ascension · Cybernetic entry prerequisite"},
+        {"id": "tech_integrated_cybernetics", "why": "Ascension · Needs Colonial Centralization (Soc T2)"},
+        {"id": "tech_positronic_implants", "why": "Ascension · Late cybernetic leader & job boost"}
+      ],
+      "priority_techs": ["tech_powered_exoskeletons", "tech_colonial_centralization", "tech_integrated_cybernetics", "tech_positronic_implants"]
+    },
+    {
+      "id": "synthetic",
+      "label": "Synthetic / Machine",
+      "milestones": [
+        {"id": "tech_droid_workers", "why": "Ascension · Mid-tier robotic workforce", "machine_alt": "tech_robomodding_m"},
+        {"id": "tech_sapient_ai", "why": "Ascension · Physics T4 prerequisite for Synthetics", "machine_alt": "tech_binary_motivators"},
+        {"id": "tech_synthetic_workers", "why": "Ascension · Needs Droids + Galactic Admin + Positronic AI", "machine_alt": "tech_nanite_assemblers"}
+      ],
+      "priority_techs": ["tech_powered_exoskeletons", "tech_robotic_workers", "tech_droid_workers", "tech_sapient_ai", "tech_galactic_administration", "tech_synthetic_workers", "tech_synthetic_leaders", "tech_robomodding_m", "tech_binary_motivators", "tech_nanite_assemblers"]
+    },
+    {
+      "id": "psionic",
+      "label": "Psionic / Shroud",
+      "milestones": [
+        {"id": "tech_psionic_theory", "why": "Ascension · Gateway to Psionics & Shroud"},
+        {"id": "tech_telepathy", "why": "Ascension · Unlocks Psi Corps & stability"},
+        {"id": "tech_precognition_interface", "why": "Ascension · Tracking & Psi Jump Drive gateway"}
+      ],
+      "priority_techs": ["tech_psionic_theory", "tech_telepathy", "tech_psionic_barrier", "tech_precognition_interface", "tech_psionic_shield", "tech_psi_jump_drive_1"]
+    },
+    {
+      "id": "none",
+      "label": "None / Pure Economy",
+      "milestones": [],
+      "priority_techs": []
+    }
+  ],
+  "weapon_lines": {
+    "energy": ["tech_lasers_", "tech_plasma_", "tech_disruptors_", "tech_energy_lance_", "tech_arc_emitter_"],
+    "kinetic": ["tech_mass_drivers_", "tech_autocannons_", "tech_kinetic_artillery_", "tech_mass_accelerator_"],
+    "explosive": ["tech_missiles_", "tech_swarmer_missiles_", "tech_torpedoes_"],
+    "strike": ["tech_strike_craft_"]
+  }
+}

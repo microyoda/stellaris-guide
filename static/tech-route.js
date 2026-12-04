@@ -37,10 +37,14 @@ async function getJson(url) {
   return body;
 }
 const GOALS = [
-  {id:'tech_power_hub_2', label:'More energy'},
-  {id:'tech_cruisers', label:'Bigger warships'},
+  {id:'tech_colonial_centralization', label:'Cross-branch unlock'},
   {id:'tech_basic_science_lab_2', label:'Faster research'},
-  {id:'tech_alloys_2', label:'More alloys'}
+  {id:'tech_cruisers', label:'Bigger warships'},
+  {id:'tech_alloys_2', label:'More alloys'},
+  {id:'tech_mega_engineering', label:'Megastructures'},
+  {id:'tech_galactic_administration', label:'5th Council / Civic'},
+  {id:'tech_cosmogenesis_world', label:'Cosmogenesis Lathe'},
+  {id:'tech_power_hub_2', label:'More energy'}
 ];
 
 function renderPicker(query = '') {

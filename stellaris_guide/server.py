@@ -26,6 +26,7 @@ from .chat_evidence import build_evidence_packet, validate_model_answer
 from .assets import DEFAULT_GAME, game_icon, render_flag
 from .capture import available as capture_available, capture as capture_window, list_windows
 from .saves import SAVE_ROOT, parse_save, recent_saves
+from .tech_paths import valid_ascension_ids, valid_playstyle_ids
 from .tech_route import route_for_target, route_targets, research_overview
 from .route_window import launch_edge_route, close_edge_route
 from .tray import start_tray
@@ -39,6 +40,7 @@ PLAN_PATH = CONFIG_DIR / "plan-v1.4.json"
 PINS_PATH = CONFIG_DIR / "pins-v1.6.json"
 QUESTION_HISTORY_PATH = CONFIG_DIR / "question-history.json"
 FLEET_LIMIT_PATH = CONFIG_DIR / "fleet-limits.json"
+TECH_PREFS_PATH = CONFIG_DIR / "tech-prefs.json"
 FEEDBACK_PATH = CONFIG_DIR / "feedback.json"
 MAX_POST_BYTES = 8_000_000
 MAX_IMAGE_BYTES = 4_000_000
@@ -158,6 +160,73 @@ def update_fleet_limit(snapshot: dict | None, campaign_id: object, value: object
     finally:
         pending.unlink(missing_ok=True)
     return value
+
+
+def tech_prefs_for(snapshot: dict | None) -> dict:
+    campaign_id = ((snapshot or {}).get("campaign") or {}).get("id")
+    if not isinstance(campaign_id, str) or not re.fullmatch(r"[a-f0-9]{16}", campaign_id):
+        return {"playstyle": "auto", "ascension": "auto"}
+    try:
+        data = json.loads(TECH_PREFS_PATH.read_text(encoding="utf-8"))
+        entry = data.get(campaign_id) if isinstance(data, dict) else None
+        if isinstance(entry, dict):
+            ps = str(entry.get("playstyle") or "auto")
+            asc = str(entry.get("ascension") or "auto")
+            if ps != "auto" and ps not in valid_playstyle_ids():
+                ps = "auto"
+            if asc != "auto" and asc not in valid_ascension_ids():
+                asc = "auto"
+            return {"playstyle": ps, "ascension": asc}
+    except (OSError, ValueError, TypeError):
+        pass
+    return {"playstyle": "auto", "ascension": "auto"}
+
+
+def update_tech_prefs(snapshot: dict | None, campaign_id: object, playstyle: object, ascension: object) -> dict:
+    current_id = ((snapshot or {}).get("campaign") or {}).get("id")
+    if not isinstance(current_id, str) or campaign_id != current_id or not re.fullmatch(r"[a-f0-9]{16}", current_id):
+        raise ValueError("Selected campaign changed. Reload the Tech Tree page.")
+    if playstyle is None:
+        ps = "auto"
+    elif isinstance(playstyle, str):
+        ps = playstyle.strip() or "auto"
+    else:
+        raise ValueError("Choose a valid gameplay tech path.")
+    if ascension is None:
+        asc = "auto"
+    elif isinstance(ascension, str):
+        asc = ascension.strip() or "auto"
+    else:
+        raise ValueError("Choose a valid ascension track.")
+    if ps != "auto" and ps not in valid_playstyle_ids():
+        raise ValueError("Choose a valid gameplay tech path.")
+    if asc != "auto" and asc not in valid_ascension_ids():
+        raise ValueError("Choose a valid ascension track.")
+    try:
+        prefs = json.loads(TECH_PREFS_PATH.read_text(encoding="utf-8"))
+        if not isinstance(prefs, dict):
+            prefs = {}
+    except (OSError, ValueError, TypeError):
+        prefs = {}
+    valid_ps = valid_playstyle_ids() | {"auto"}
+    valid_asc = valid_ascension_ids() | {"auto"}
+    clean_items = [
+        (key, {"playstyle": str(item.get("playstyle", "auto")), "ascension": str(item.get("ascension", "auto"))})
+        for key, item in prefs.items()
+        if isinstance(key, str) and key != current_id and re.fullmatch(r"[a-f0-9]{16}", key) and isinstance(item, dict)
+        and str(item.get("playstyle", "auto")) in valid_ps
+        and str(item.get("ascension", "auto")) in valid_asc
+    ][-149:]
+    prefs = dict(clean_items)
+    prefs[current_id] = {"playstyle": ps, "ascension": asc}
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    pending = TECH_PREFS_PATH.with_name(TECH_PREFS_PATH.name + "." + secrets.token_hex(8) + ".tmp")
+    try:
+        pending.write_text(json.dumps(prefs, indent=2), encoding="utf-8")
+        os.replace(pending, TECH_PREFS_PATH)
+    finally:
+        pending.unlink(missing_ok=True)
+    return prefs[current_id]
 
 
 def read_question_history() -> list[dict]:
@@ -409,7 +478,11 @@ def scan_once() -> None:
         if not parsed:
             raise ValueError(failures[-1] if failures else "No readable saves were found")
         latest = parsed[-1]
-        latest.get("technology", {})["overview"] = research_overview(latest, CONFIG["game_folder"])
+        prefs = tech_prefs_for(latest)
+        latest.get("technology", {})["overview"] = research_overview(
+            latest, CONFIG["game_folder"],
+            playstyle=prefs["playstyle"], ascension=prefs["ascension"],
+        )
         with LOCK:
             advice = make_advice(latest, parsed, PLAN, game_dir=CONFIG["game_folder"])
             STATE.update(status="ready", snapshot=latest, history=parsed, advice=advice, error=None, updated_at=time.time())
@@ -790,6 +863,18 @@ class Handler(BaseHTTPRequestHandler):
                 with LOCK:
                     limit = update_fleet_limit(STATE.get("snapshot"), body.get("campaign_id"), body.get("limit"))
                 self.send_json({"fleet_limit": limit})
+            elif self.path == "/api/tech-plan":
+                with LOCK:
+                    snap = STATE.get("snapshot")
+                    prefs = update_tech_prefs(snap, body.get("campaign_id"),
+                                              body.get("playstyle", "auto"),
+                                              body.get("ascension", "auto"))
+                    overview = research_overview(snap, CONFIG["game_folder"],
+                                                 playstyle=prefs["playstyle"],
+                                                 ascension=prefs["ascension"])
+                    if snap and isinstance(snap.get("technology"), dict):
+                        snap["technology"]["overview"] = overview
+                self.send_json({"ok": True, "overview": overview, "tech_prefs": prefs})
             elif self.path == "/api/ask":
                 question = str(body.get("question", "")).strip()[:1000]
                 context = str(body.get("context", "main"))

@@ -41,6 +41,8 @@ WEB_PYTHON_FILES = (
     "ui_menus.json",
     "game_rules.py",
     "game_rules.json",
+    "tech_paths.py",
+    "tech_paths.json",
     "tech_graph.json",
     "web_bridge.py",
 )

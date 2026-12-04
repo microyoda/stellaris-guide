@@ -16,6 +16,7 @@ import time
 from .advice import answer_question, make_advice
 from .dlcs import DLC_CATALOG, active_dlcs, dlc_display_name, dlc_meta, dlc_status_list, normalize_dlc_id
 from .saves import VERDICT_ORDER, evaluate_colony, parse_save_bytes, pretty_tech
+from .tech_paths import evaluate_tech_plan, frontier_tier_gates
 
 APP_VERSION = "1.7.0-web"
 TECH_GRAPH_FILE = Path(__file__).with_name("tech_graph.json")
@@ -40,39 +41,24 @@ def load_tech_graph(path: Path = TECH_GRAPH_FILE) -> tuple[dict, dict[int, int],
     return rules, gates, partial, release
 
 
-def web_research_overview(snapshot: dict) -> dict:
-    """Provide research labels and Tier 2 gate counts from the bundled web tech graph."""
+def web_research_overview(snapshot: dict, *, playstyle: str = "auto", ascension: str = "auto") -> dict:
+    """Provide research labels, dynamic T1-T5 frontier gates, and Gameplay Tech Path plan."""
     rules, thresholds, partial, _ = load_tech_graph()
     technology = snapshot.get("technology") or {}
     if not rules or technology.get("researched_status") != "complete":
-        return {"status": "unverified", "labels": {}, "gates": {}}
-    researched = set(technology.get("researched") or {})
-    mods = bool((snapshot.get("campaign") or {}).get("mods"))
+        return {"status": "unverified", "labels": {}, "gates": {}, "plan": None}
     labels: dict[str, str] = {}
-    gates: dict[str, dict] = {}
-    for area, branch in (technology.get("branches") or {}).items():
+    for branch in (technology.get("branches") or {}).values():
         relevant = [branch.get("current_id"), *(branch.get("alternative_ids") or [])]
         labels.update({key: rules[key]["name"] for key in relevant if key in rules})
-        count = sum(key in researched and rule.get("area") == area and rule.get("tier") == 1
-                    for key, rule in rules.items())
-        required = thresholds.get(2)
-        completed = sorted(rules[key]["name"] for key in researched
-                           if key in rules and rules[key].get("area") == area and rules[key].get("tier") == 1)
-        on_cards = [{"id": key, "name": rules[key]["name"]}
-                    for key in branch.get("alternative_ids", [])
-                    if key in rules and rules[key].get("tier") == 1]
-        gate_status = (
-            "unverified" if mods or required is None else
-            "open" if count >= required else
-            "unverified" if partial else "closed"
-        )
-        gates[area] = {
-            "tier": 2, "count": count, "required": required,
-            "display_count": count,
-            "status": gate_status,
-            "completed": completed, "on_cards": on_cards,
-        }
-    return {"status": "limited", "labels": labels, "gates": gates}
+    gates = frontier_tier_gates(snapshot, rules, thresholds, partial=partial)
+    plan = evaluate_tech_plan(snapshot, rules, thresholds, playstyle=playstyle, ascension=ascension, partial=partial)
+    return {"status": "limited", "labels": labels, "gates": gates, "plan": plan}
+
+
+def web_tech_plan(snapshot: dict, playstyle: str = "auto", ascension: str = "auto") -> dict:
+    """Recompute technology overview & Gameplay Tech Path plan for a chosen playstyle/ascension."""
+    return web_research_overview(snapshot, playstyle=playstyle, ascension=ascension)
 
 
 def web_route_targets(snapshot: dict) -> list[dict]:
