@@ -384,30 +384,81 @@ def parse_flag(player: str) -> dict:
     }
 
 
-def _founder_species_class(game: str, player: str) -> str | None:
-    """Look up the player's founder species class (e.g. MACHINE, LITHOID, HUM)."""
+_CLIMATE_GROUPS: dict[str, str] = {
+    "pc_continental": "wet", "pc_ocean": "wet", "pc_tropical": "wet",
+    "pc_arid": "dry", "pc_desert": "dry", "pc_savannah": "dry",
+    "pc_arctic": "cold", "pc_alpine": "cold", "pc_tundra": "cold",
+    "pc_gaia": "gaia", "pc_nuked": "tomb", "pc_relic": "relic",
+    "pc_city": "ecumenopolis", "pc_ringworld_habitable": "ringworld",
+    "pc_habitat": "habitat", "pc_machine": "machine", "pc_hive": "hive",
+}
+
+_PREF_TRAIT_TO_CLIMATE: dict[str, tuple[str, str]] = {
+    "trait_pc_continental_preference": ("pc_continental", "wet"),
+    "trait_pc_ocean_preference": ("pc_ocean", "wet"),
+    "trait_pc_tropical_preference": ("pc_tropical", "wet"),
+    "trait_pc_arid_preference": ("pc_arid", "dry"),
+    "trait_pc_desert_preference": ("pc_desert", "dry"),
+    "trait_pc_savannah_preference": ("pc_savannah", "dry"),
+    "trait_pc_arctic_preference": ("pc_arctic", "cold"),
+    "trait_pc_alpine_preference": ("pc_alpine", "cold"),
+    "trait_pc_tundra_preference": ("pc_tundra", "cold"),
+    "trait_pc_gaia_preference": ("pc_gaia", "gaia"),
+    "trait_pc_nuked_preference": ("pc_nuked", "tomb"),
+    "trait_pc_habitat_preference": ("pc_habitat", "habitat"),
+    "trait_pc_ringworld_habitable_preference": ("pc_ringworld_habitable", "ringworld"),
+    "trait_pc_machine_preference": ("pc_machine", "machine"),
+    "trait_pc_hive_preference": ("pc_hive", "hive"),
+}
+
+
+def _founder_species_info(game: str, player: str) -> dict:
+    """Look up founder species class, economic traits, and climate preference safely."""
+    empty = {"species_class": None, "traits": [], "climate_pref": None, "ideal_class": None}
     ref = (direct_scalar(player, "founder_species_ref", default=None)
            or direct_scalar(player, "species_index", default=None))
     if not ref or not str(ref).isdigit():
-        return None
+        return empty
     species_db = block(game, "species_db", top_level=True)
     if not species_db:
-        return None
+        return empty
     match = re.search(rf"(?m)^\t{int(ref)}\s*=\s*\{{", species_db)
     if not match:
-        return None
+        return empty
     opening = species_db.find("{", match.start(), match.end())
     try:
         entry = species_db[opening:matching_brace(species_db, opening)]
     except ValueError:
-        return None
+        return empty
     species_class = scalar(entry, "class", "") or ""
-    return species_class.upper() if re.fullmatch(r"[A-Za-z0-9_]{1,40}", species_class) else None
+    norm_class = species_class.upper() if re.fullmatch(r"[A-Za-z0-9_]{1,40}", species_class) else None
+    traits_block = block(entry, "traits")
+    traits = list(dict.fromkeys(re.findall(r'\btrait\s*=\s*"(trait_[a-z0-9_]+)"', traits_block)))[:24]
+    climate_pref = None
+    ideal_class = None
+    for tr in traits:
+        if tr in _PREF_TRAIT_TO_CLIMATE:
+            ideal_class, climate_pref = _PREF_TRAIT_TO_CLIMATE[tr]
+            break
+    return {
+        "species_class": norm_class,
+        "traits": traits,
+        "climate_pref": climate_pref,
+        "ideal_class": ideal_class,
+    }
+
+
+def _founder_species_class(game: str, player: str) -> str | None:
+    """Look up the player's founder species class (e.g. MACHINE, LITHOID, HUM)."""
+    return _founder_species_info(game, player)["species_class"]
 
 
 def parse_empire_profile(player: str, policies: dict[str, str],
                          designs: list[dict] | None = None,
-                         species_class: str | None = None) -> dict:
+                         species_class: str | None = None,
+                         species_traits: list[str] | None = None,
+                         climate_pref: str | None = None,
+                         ideal_class: str | None = None) -> dict:
     """Read empire authority, ethics, civics, origin, traditions, and shipset cues."""
     government = block(player, "government")
     authority = scalar(government, "authority", "") or ""
@@ -481,6 +532,9 @@ def parse_empire_profile(player: str, policies: dict[str, str],
         "traditions": traditions,
         "ascension_perks": ascension_perks,
         "species_class": norm_species,
+        "species_traits": list(species_traits or [])[:24],
+        "climate_pref": climate_pref,
+        "ideal_class": ideal_class,
         "profile_confidence": profile_confidence,
         "detected_by": detected_by,
         "is_hive": is_hive,
@@ -738,16 +792,238 @@ def _workforce_kpis(planet: dict) -> dict:
     }
 
 
+_PLANET_MODIFIER_ROLE_HINTS: dict[str, tuple[str, str, int]] = {
+    "mineral_rich": ("minerals", "Mineral Rich (+15% Minerals)", 38),
+    "ultra_rich": ("minerals", "Mineral Rich Ultra (+25% Minerals)", 50),
+    "high_gravity": ("minerals", "High Gravity (+Mining)", 22),
+    "asteroid_belt": ("minerals", "Asteroid Belt (+Mining)", 20),
+    "lush": ("food", "Lush Planet (+20% Food & +10% Hab)", 38),
+    "lush_planet": ("food", "Lush Planet (+20% Food & +10% Hab)", 38),
+    "hazardous_weather": ("energy", "Hazardous Weather (+20% Energy)", 38),
+    "strong_magnetic_field": ("energy", "Strong Magnetic Field (+Energy/Physics)", 26),
+    "wild_storms": ("research", "Wild Storms (+20% Physics)", 40),
+    "titanic_life": ("research", "Titanic Life (+25% Society)", 42),
+    "atmospheric_hallucinogen": ("research", "Atmospheric Hallucinogen (+Research)", 32),
+    "natural_beauty": ("unity", "Natural Beauty (+25% Migration/Unity)", 24),
+    "bleak": ("trade", "Bleak (-Habitability; Trade ignores Hab)", 18),
+    "bleak_planet": ("trade", "Bleak (-Habitability; Trade ignores Hab)", 18),
+}
+
+
+def _estimate_habitability(planet: dict, profile: dict) -> dict:
+    """Estimate a colony's habitability band honestly from planet class, modifiers, and founder species."""
+    class_key = str(planet.get("class_key") or "").lower()
+    raw_mods = planet.get("modifiers")
+    modifiers = {str(m).lower() for m in raw_mods} if isinstance(raw_mods, (list, tuple, set)) else set()
+    raw_traits = profile.get("species_traits")
+    traits = {str(t).lower() for t in raw_traits} if isinstance(raw_traits, (list, tuple, set)) else set()
+    is_machine = bool(profile.get("is_machine")) or profile.get("species_class") == "MACHINE"
+    is_hive = bool(profile.get("is_hive"))
+    is_lithoid = profile.get("species_class") == "LITHOID" or "trait_lithoid" in traits
+    is_subterranean = "trait_subterranean" in traits or "cave_dweller" in str(profile.get("origin") or "").lower()
+    is_aquatic = "trait_aquatic" in traits
+    climate_pref = str(profile.get("climate_pref") or "").lower()
+    ideal_class = str(profile.get("ideal_class") or "").lower()
+
+    if not class_key:
+        return {"band": "unknown", "pct_est": None, "note": "Planet class not recorded; check in-game Habitability."}
+
+    base: int | None = None
+    reason = ""
+    if is_machine:
+        base, reason = 100, "Machine species (high universal habitability)"
+    elif class_key in ("pc_gaia", "pc_ringworld_habitable", "pc_city"):
+        base, reason = 100, f"{planet.get('class') or 'Special'} world (100% base habitability)"
+    elif class_key == "pc_relic":
+        base, reason = 80, "Relic World (80% base habitability)"
+    elif class_key == "pc_hive":
+        base = 100 if is_hive else 0
+        reason = "Hive World (100% for Hive Minds)" if is_hive else "Hive World (uninhabitable for non-Hives)"
+    elif class_key == "pc_machine":
+        base, reason = (100 if is_machine else 0), "Machine World"
+    elif class_key == "pc_habitat":
+        base = 80 if climate_pref == "habitat" or "trait_void_dweller" in traits else 70
+        reason = "Orbital Habitat"
+    elif class_key == "pc_nuked":
+        if climate_pref == "tomb" or "trait_survivor" in traits:
+            base, reason = 80, "Tomb World match"
+        else:
+            base, reason = 0, "Tomb World (0% base habitability)"
+    elif climate_pref:
+        planet_group = _CLIMATE_GROUPS.get(class_key, "")
+        if is_aquatic and class_key == "pc_ocean":
+            base, reason = 100, "Aquatic species on Ocean World (+20% hab)"
+        elif ideal_class and class_key == ideal_class:
+            base, reason = 80, f"Exact founder climate match ({planet.get('class')})"
+        elif planet_group and planet_group == climate_pref:
+            base, reason = 60, f"Same climate group ({climate_pref.title()})"
+        elif planet_group in ("wet", "dry", "cold"):
+            base = 20
+            reason = f"Opposite climate ({planet_group.title()} vs {climate_pref.title()} preference)"
+    if base is None:
+        return {"band": "unknown", "pct_est": None, "note": f"{planet.get('class') or class_key} — verify exact Habitability in game."}
+
+    bonus = 0
+    if is_lithoid and not is_machine:
+        bonus += 50
+        if base < 100:
+            reason += " + Lithoid (+50%)"
+    if "trait_adaptive" in traits:
+        bonus += 10
+    elif "trait_extremely_adaptive" in traits:
+        bonus += 20
+    elif "trait_nonadaptive" in traits:
+        bonus -= 10
+    if "lush" in modifiers or "lush_planet" in modifiers:
+        bonus += 10
+    if "bleak" in modifiers or "bleak_planet" in modifiers or "high_gravity" in modifiers:
+        bonus -= 5
+    if "hazardous_weather" in modifiers:
+        bonus -= 10
+    if is_aquatic and class_key not in ("pc_ocean", "pc_gaia", "pc_ringworld_habitable", "pc_city"):
+        if _CLIMATE_GROUPS.get(class_key) in ("dry", "cold"):
+            bonus -= 20
+
+    est = max(0, min(100, base + bonus))
+    if is_subterranean and est < 50:
+        est = 50
+        reason += " (Subterranean 50% min)"
+    band = "high" if est >= 75 else "moderate" if est >= 55 else "low"
+    return {
+        "band": band,
+        "pct_est": est,
+        "note": f"~{est}% estimated ({reason}; verify multi-species mix in game)",
+    }
+
+
+def _growth_building_advice(planet: dict, profile: dict, snapshot: dict | None,
+                            hab: dict, wf: dict) -> dict:
+    """Decide Luxury Residences vs Gene Clinics (Medical Center) vs Pop Assembly for this colony."""
+    is_gestalt = bool(profile.get("is_gestalt"))
+    is_machine = bool(profile.get("is_machine")) or profile.get("species_class") == "MACHINE"
+    is_hive = bool(profile.get("is_hive"))
+    pops = _safe_float(planet.get("pops"), 0.0)
+    free_housing = _safe_float(planet.get("free_housing"), 0.0)
+    free_amenities = _safe_float(planet.get("free_amenities"), 0.0)
+    open_jobs = wf.get("open_jobs")
+    wf_pct = wf.get("workforce_pct")
+    workforce_starved = (open_jobs is not None and open_jobs >= 3) or (wf_pct is not None and wf_pct < 80)
+
+    raw_built = planet.get("building_types")
+    built = {str(b).lower() for b in raw_built} if isinstance(raw_built, (list, tuple, set)) else set()
+    tech_block = (snapshot or {}).get("technology")
+    raw_res = tech_block.get("researched") if isinstance(tech_block, dict) else None
+    researched = set(raw_res.keys()) if isinstance(raw_res, dict) else set()
+    has_assembly = bool(built & {
+        "building_robot_assembly_plant", "building_robot_assembly_complex",
+        "building_clone_vats", "building_spawning_pool", "building_offspring_nest",
+        "building_machine_assembly_plant", "building_machine_assembly_complex",
+    })
+    has_clinic = bool(built & {"building_clinic", "building_hospital"})
+    has_clinic_tech = "tech_frontier_health" in researched
+    has_robot_tech = "tech_robotic_workers" in researched
+    hab_est = hab.get("pct_est")
+
+    if is_machine:
+        if not has_assembly:
+            return {
+                "building": "Machine Assembly Plant",
+                "choice": "assembly",
+                "why": "Dedicated Replicator assembly is your primary pop engine on every Machine colony.",
+                "comparison": "Add Drone Storage (0 jobs) only when Free Housing (< 8) or Amenities dip.",
+            }
+        return {
+            "building": "Drone Storage" if free_housing < 8 or free_amenities < 4 else "Assembly already active",
+            "choice": "housing" if free_housing < 8 or free_amenities < 4 else "hold",
+            "why": "Machine Assembly is already built; keep Free Housing positive to avoid overcrowding penalties.",
+            "comparison": "Drone Storage needs 0 drones (keeps workers on Alloys/Energy/Research).",
+        }
+
+    if is_hive:
+        if not has_assembly:
+            return {
+                "building": "Spawning Pools",
+                "choice": "assembly",
+                "why": "Spawning Pools (+2 organic Pop Assembly + Amenities) is mandatory on every Hive colony.",
+                "comparison": "Pair with Hive Warrens (0 jobs) when Free Housing drops below ~10 to sustain Logistic Growth.",
+            }
+        return {
+            "building": "Hive Warren" if free_housing < 10 or free_amenities < 3 else "Clone Vats (if unlocked) or Hold",
+            "choice": "housing" if free_housing < 10 or free_amenities < 3 else "hold",
+            "why": "Spawning Pools are already built; keep planetary capacity (Free Housing) high for Logistic Growth.",
+            "comparison": "Hive Warrens add Housing & Amenities with 0 drone jobs.",
+        }
+
+    # Individualist empires: Luxury Residences vs Gene Clinics (Medical Center) vs Robot Assembly.
+    if not has_assembly and has_robot_tech and pops >= 8 and not workforce_starved:
+        return {
+            "building": "Robot Assembly Plants",
+            "choice": "assembly",
+            "why": "Parallel Robot Assembly adds flat +2 pop assembly/mo — faster payback than Gene Clinics alone.",
+            "comparison": "Use Luxury Residences (0 jobs) if Housing/Amenities are tight; add Gene Clinics later if Habitability < 75% or once mature.",
+        }
+
+    if pops < 15 or workforce_starved or free_housing < 10:
+        reasons = []
+        if pops < 15:
+            reasons.append(f"young colony ({pops:g} pops)")
+        if workforce_starved:
+            reasons.append("workforce-starved (open jobs)")
+        if free_housing < 10:
+            reasons.append(f"low free housing ({free_housing:+.1f} limits Logistic Growth)")
+        return {
+            "building": "Luxury Residences",
+            "choice": "luxury_residence",
+            "why": f"Recommended over Gene Clinics here: {', '.join(reasons)}. Luxury Residences use 0 pops, immediately raising Housing (Logistic Growth) and +5 Amenities.",
+            "comparison": "Gene Clinics lock 2 Medical Workers away from production and take ~40–60+ years to repay on small or workforce-starved colonies.",
+        }
+
+    if not has_clinic and ((hab_est is not None and hab_est < 75) or (has_assembly and pops >= 20)):
+        why = (f"Low/moderate estimated Habitability (~{hab_est}%): Medical Workers add +2.5–5% Habitability (cutting upkeep & boosting output across all {pops:g} pops) plus +5–10% Pop Growth."
+               if hab_est is not None and hab_est < 75
+               else f"Mature colony ({pops:g} pops) with active Pop Assembly: Gene Clinics multiply BOTH organic growth and assembly simultaneously while supplying Amenities.")
+        tech_note = "" if has_clinic_tech else " (Requires Frontier Health tech first; use Luxury Residences until unlocked.)"
+        return {
+            "building": "Gene Clinics (Medical Center)" if has_clinic_tech else "Luxury Residences (until Frontier Health)",
+            "choice": "gene_clinic" if has_clinic_tech else "luxury_residence",
+            "why": why + tech_note,
+            "comparison": "Luxury Residences remain better if you drop into a workforce shortage or need 0-pop Housing.",
+        }
+
+    return {
+        "building": "Luxury Residences (or keep slot for Specialty)",
+        "choice": "luxury_residence",
+        "why": (f"High habitability (~{hab_est}%)" if hab_est is not None else "Comfortable housing/amenities") +
+               " without stacked Pop Assembly: Luxury Residences (0 jobs) or Robot Assembly Plants beat Gene Clinics in pop ROI.",
+        "comparison": "Switch to Gene Clinics later once you stack Clone Vats / Robot Assembly or settle lower-habitability (<75%) worlds.",
+    }
+
+
 def _colony_purpose(planet: dict, empire_net: dict, profile: dict,
                     bottlenecks: list[dict], share_label: str,
-                    net_known: dict | None = None) -> dict:
+                    net_known: dict | None = None,
+                    snapshot: dict | None = None,
+                    wf: dict | None = None) -> dict:
     desig_key = str(planet.get("designation_key") or "col_colony").lower()
     desig = planet.get("designation") or "Colony"
+    class_key = str(planet.get("class_key") or "").lower()
     size = int(_safe_float(planet.get("size"), 0))
     pops = _safe_float(planet.get("pops"), 0.0)
     is_gestalt = bool(profile.get("is_gestalt"))
+    is_megacorp = bool(profile.get("is_megacorp"))
     uses_food = profile.get("uses_food", not profile.get("is_machine"))
     uses_cg = profile.get("uses_consumer_goods", not is_gestalt)
+    raw_traits = profile.get("species_traits")
+    traits = {str(t).lower() for t in raw_traits} if isinstance(raw_traits, (list, tuple, set)) else set()
+    raw_ethics = profile.get("ethics")
+    ethics = {str(e).lower() for e in raw_ethics} if isinstance(raw_ethics, (list, tuple, set)) else set()
+    raw_mods = planet.get("modifiers")
+    modifiers = [str(m).lower() for m in raw_mods] if isinstance(raw_mods, (list, tuple, set)) else []
+    deposits = planet.get("deposits") if isinstance(planet.get("deposits"), dict) else {}
+    produces = planet.get("produces") if isinstance(planet.get("produces"), dict) else {}
+    hab = _estimate_habitability(planet, profile)
+    growth_tip = _growth_building_advice(planet, profile, snapshot, hab, wf or {})
+
     raw_trade = empire_net.get("trade") if (net_known is None or net_known.get("trade", False)) else None
     trade_net = _safe_float(raw_trade, default=float("nan")) if raw_trade is not None else None
     if trade_net is not None and not math.isfinite(trade_net):
@@ -758,45 +1034,145 @@ def _colony_purpose(planet: dict, empire_net: dict, profile: dict,
         if trade_net is not None and trade_net < 15 and (local_deficits or desig_key != "col_colony")
         else None
     )
+
+    # Multi-factor scoring across all valid roles based on Planet Class/Modifiers + Deposits + Species Traits + Empire Need.
+    year = 0
+    try:
+        year = int(str((snapshot or {}).get("date") or "").split(".")[0])
+    except (ValueError, TypeError):
+        year = 0
+    at_war = any(
+        isinstance(c, dict) and any(isinstance(w, dict) and w.get("against_player") for w in (c.get("wars") or []))
+        for c in ((snapshot or {}).get("contacts") or [])
+    )
+
+    role_meta = {
+        "minerals": ("Mining World (+25% Miner)", True),
+        "energy": ("Generator World (+25% Technician)", True),
+        "food": ("Agri-World (+25% Farmer)", uses_food),
+        "alloys": ("Forge World (+15% Metallurgist)", True),
+        "consumer_goods": ("Factory World (+15% Artisan)", uses_cg),
+        "research": ("Tech-World (-20% Researcher upkeep)", True),
+        "unity": ("Unification World (+Unity)", True),
+        "trade": ("Trade World (+20% Trade)", not is_gestalt),
+    }
+    scores: dict[str, int] = {k: 0 for k, (_, ok) in role_meta.items() if ok}
+    reasons_by_role: dict[str, list[str]] = {k: [] for k in scores}
+
+    def bump(role: str, pts: int, why: str) -> None:
+        if role in scores:
+            scores[role] += pts
+            if why and why not in reasons_by_role[role]:
+                reasons_by_role[role].append(why)
+
+    # 1. Planet Class & Modifiers
+    if class_key == "pc_relic":
+        bump("research", 55, "Relic World (+Research & Spire)")
+    elif class_key == "pc_city":
+        bump("alloys", 55, "Ecumenopolis (Foundry Arcologies)")
+        bump("consumer_goods", 35, "Ecumenopolis (Industrial Arcologies)")
+    elif class_key == "pc_ringworld_habitable":
+        bump("research", 50, "Ring World (Research Segments)")
+        bump("trade", 35, "Ring World (Commercial Segments)")
+    for mod in modifiers:
+        if mod in _PLANET_MODIFIER_ROLE_HINTS:
+            r_key, r_label, pts = _PLANET_MODIFIER_ROLE_HINTS[mod]
+            bump(r_key, pts, r_label)
+
+    # 2. Deposits & Planet Size
+    m_dep = int(_safe_float(deposits.get("minerals"), 0))
+    e_dep = int(_safe_float(deposits.get("energy"), 0))
+    f_dep = int(_safe_float(deposits.get("food"), 0))
+    if m_dep >= 3:
+        bump("minerals", min(36, m_dep * 6), f"{m_dep} mining deposit features")
+    if e_dep >= 3:
+        bump("energy", min(36, e_dep * 6), f"{e_dep} generator deposit features")
+    if f_dep >= 3:
+        bump("food", min(32, f_dep * 5), f"{f_dep} farming deposit features")
+
+    if size >= 18 and max(m_dep, e_dep, f_dep) < 5:
+        bump("alloys", 24, f"Large world (Size {size}) — uncapped Industrial districts")
+        bump("consumer_goods", 16, f"Large world (Size {size}) — uncapped Industrial districts")
+    elif 0 < size <= 14 and max(m_dep, e_dep, f_dep) < 4:
+        bump("research", 26, f"Compact world (Size {size}) — ideal for building-driven Labs")
+        bump("unity", 16, f"Compact world (Size {size}) — ideal for building-driven Unity")
+
+    # 3. Founder Species Traits & Climate Fit
+    if "trait_industrious" in traits or "trait_subterranean" in traits or profile.get("species_class") == "LITHOID":
+        bump("minerals", 18, "Mining-favored founder species")
+    if "trait_ingenious" in traits:
+        bump("energy", 18, "Ingenious founder species (+15% Energy)")
+    if "trait_agrarian" in traits:
+        bump("food", 18, "Agrarian founder species (+15% Food)")
+    if "trait_intelligent" in traits or any(t.startswith("trait_natural_") for t in traits):
+        bump("research", 18, "Research-favored founder species")
+    if "trait_thrifty" in traits or is_megacorp or any("xenophile" in e for e in ethics):
+        bump("trade", 18, "Trade-favored species/ethic")
+    if "trait_aquatic" in traits and class_key == "pc_ocean":
+        bump("minerals", 14, "Aquatic on Ocean World (+10% basic districts)")
+        bump("energy", 14, "Aquatic on Ocean World (+10% basic districts)")
+        bump("food", 14, "Aquatic on Ocean World (+10% basic districts)")
+    if hab["band"] == "low" and not is_gestalt:
+        bump("trade", 24, f"Low estimated Habitability (~{hab['pct_est']}%) — Trade ignores Habitability penalty")
+
+    # 4. Live Empire Need & Campaign Phase
+    for rank_idx, b in enumerate(bottlenecks[:4]):
+        res = b["resource"]
+        if res in scores:
+            pts = (30 if b["urgent"] else 16) - rank_idx * 4
+            bump(res, max(8, pts), f"Empire {b['text']}")
+    if 0 < year < 2245 and not at_war:
+        bump("minerals", 12, "Early game infrastructure demand")
+        bump("research", 8, "Early tech snowball")
+    elif at_war:
+        bump("alloys", 22, "Active war — fleet alloy surge")
+        bump("energy", 12, "Active war — fleet energy upkeep")
+
+    # Existing strong production tie-breaker
+    for res_key in ("minerals", "energy", "food", "alloys", "consumer_goods", "trade"):
+        if _safe_float(produces.get(res_key), 0.0) >= 20:
+            bump(res_key, 10, f"Already producing {produces[res_key]:g} {res_key.replace('_', ' ')}/mo")
+
+    best_role = max(scores, key=lambda k: (scores[k], k == "research")) if scores else "research"
+    best_label = role_meta[best_role][0]
+    best_reasons = reasons_by_role.get(best_role, [])[:3]
+
     if "capital" in desig_key:
-        return {"current": desig, "recommended": "Keep Balanced Core (Capital bonus)",
-                "aligned": True, "share": share_label, "trade_warning": trade_warning,
-                "reason": "Empire Capital boosts all jobs and stability; keep mixed early to fill empire gaps."}
+        return {
+            "current": desig, "recommended": "Keep Balanced Core (Capital bonus)",
+            "aligned": True, "share": share_label, "trade_warning": trade_warning,
+            "reason": "Empire Capital boosts all jobs and stability; keep mixed early to fill empire gaps.",
+            "reasons": best_reasons or ["Empire Capital (+all job output & stability)"],
+            "best_fit": best_label, "habitability": hab, "growth_tip": growth_tip,
+        }
+
     specialized_tags = ("mining", "generator", "farm", "agri", "foundry", "forge", "factory",
                         "industrial", "research", "tech", "unity", "bureaucratic", "trade", "fortress")
     if any(tag in desig_key for tag in specialized_tags):
-        return {"current": desig, "recommended": f"Keep {desig}",
-                "aligned": True, "share": share_label, "trade_warning": trade_warning,
-                "reason": f"Already specialized as {desig}; keep aligned to preserve designation bonuses and ascension tiers."}
+        return {
+            "current": desig, "recommended": f"Keep {desig}",
+            "aligned": True, "share": share_label, "trade_warning": trade_warning,
+            "reason": f"Already specialized as {desig}; keep aligned to preserve designation bonuses and ascension tiers.",
+            "reasons": best_reasons or [f"Specialized {desig}"],
+            "best_fit": best_label, "habitability": hab, "growth_tip": growth_tip,
+        }
+
     if pops < 10:
-        return {"current": desig, "recommended": "Developing Colony (let pops grow)",
-                "aligned": True, "share": share_label, "trade_warning": trade_warning,
-                "reason": "Young colony (< 10 pops); keep lean until workforce reaches critical mass."}
-    # Generic mature colony: match to highest empire bottleneck fitting size & output.
-    produces = planet.get("produces") or {}
-    role_map = {
-        "food": ("Agri-World (+25% Farmer)", uses_food),
-        "minerals": ("Mining World (+25% Miner)", True),
-        "energy": ("Generator World (+25% Technician)", True),
-        "alloys": ("Forge World (+15% Metallurgist)", True),
-        "consumer_goods": ("Factory World (+15% Artisan)", uses_cg),
-        "trade": ("Trade World (+20% Trade)", not is_gestalt),
+        return {
+            "current": desig, "recommended": f"Developing Colony → plan {best_label.split(' (')[0]}",
+            "aligned": True, "share": share_label, "trade_warning": trade_warning,
+            "reason": f"Young colony (< 10 pops); keep lean while growing toward {best_label}.",
+            "reasons": best_reasons or ["Young colony (< 10 pops)"],
+            "best_fit": best_label, "habitability": hab, "growth_tip": growth_tip,
+        }
+
+    return {
+        "current": desig, "recommended": best_label,
+        "aligned": False, "share": share_label, "trade_warning": trade_warning,
+        "reason": "; ".join(best_reasons) + "." if best_reasons else f"Best fit for Size {size or '?'} colony.",
+        "reasons": best_reasons or [f"Size {size or '?'} fit"],
+        "best_fit": best_label, "habitability": hab, "growth_tip": growth_tip,
     }
-    for b in bottlenecks:
-        res = b["resource"]
-        if res in role_map and role_map[res][1]:
-            if res in ("food", "minerals", "energy", "alloys", "consumer_goods") and size and size <= 13 and _safe_float(produces.get(res), 0.0) < 10:
-                continue
-            return {"current": desig, "recommended": role_map[res][0],
-                    "aligned": False, "share": share_label, "trade_warning": trade_warning,
-                    "reason": f"Unspecialized colony (Size {size or '?'}) can support active empire {b['text']}."}
-    if size and size <= 15:
-        return {"current": desig, "recommended": "Tech-World (-20% Researcher upkeep)",
-                "aligned": False, "share": share_label, "trade_warning": trade_warning,
-                "reason": f"Small/medium world (Size {size}) fits building-driven Research or Unity roles."}
-    return {"current": desig, "recommended": "Forge World or Mining World",
-            "aligned": False, "share": share_label, "trade_warning": trade_warning,
-            "reason": f"Large unspecialized world (Size {size or '?'}); set a manual designation for +15–25% job efficiency."}
 
 
 DESIG_RESOURCE_TAGS = {
@@ -864,7 +1240,8 @@ def evaluate_colony(planet: dict, all_planets: list[dict], snapshot: dict,
         return {**rec, "verdict": verdict, "verdict_label": VERDICT_LABELS[verdict],
                 "empire_need": "Nomadic Arkship focus", "purpose": None, "kpis": kpis}
 
-    purpose = _colony_purpose(planet, empire_net, profile, bottlenecks, top_share_label, net_known=net_known)
+    purpose = _colony_purpose(planet, empire_net, profile, bottlenecks, top_share_label,
+                              net_known=net_known, snapshot=snapshot, wf=wf)
     crime_name = "Deviancy" if is_gestalt else "Crime"
 
     # 1. Attention Needed (Fix Now): Revolt, Crime/Deviancy >= 30%, Amenities < 0, Overcrowded < 0, Stability < 50%.
@@ -1240,6 +1617,36 @@ def parse_planets(game: str, player: str, empire_net: dict,
             continue
         star_name = re.sub(r"\s+[A-Z]$", "", parse_name(record, "Unknown system"))
         system_names[origin] = star_name
+    colony_dep_ids: dict[int, list[int]] = {}
+    needed_dep_ids: set[int] = set()
+    for colony_id in owned:
+        _, rec = colony_to_planet.get(colony_id, (colony_id, planet_records.get(colony_id, "")))
+        try:
+            dids = [int(v) for v in re.findall(r"\b\d+\b", block(rec, "deposits"))][:40]
+        except ValueError:
+            dids = []
+        colony_dep_ids[colony_id] = dids
+        needed_dep_ids.update(dids)
+
+    deposit_types: dict[int, str] = {}
+    if needed_dep_ids:
+        try:
+            dep_section = block(game, "deposit", top_level=True)
+            if dep_section:
+                for match in re.finditer(r"(?m)^\t(\d+)\s*=\s*\{", dep_section):
+                    did = int(match.group(1))
+                    if did not in needed_dep_ids:
+                        continue
+                    opening = dep_section.find("{", match.start(), match.end())
+                    dep_raw = dep_section[opening:matching_brace(dep_section, opening)]
+                    dtype = direct_scalar(dep_raw, "type", tabs=2, default=None) or scalar(dep_raw, "type", "")
+                    if dtype:
+                        deposit_types[did] = str(dtype).lower()
+                    if len(deposit_types) >= len(needed_dep_ids):
+                        break
+        except ValueError:
+            deposit_types = {}
+
     result = []
     for colony_id in owned:
         actual_planet_id, record = colony_to_planet.get(colony_id, (colony_id, planet_records.get(colony_id, "")))
@@ -1253,14 +1660,39 @@ def parse_planets(game: str, player: str, empire_net: dict,
             for btype in (scalar(building_records[bid], "type", ""),)
             if btype.startswith("building_")
         ]
+        # Extract player-owned planet modifiers and deposit category counts safely.
+        raw_mods = re.findall(r'\bmodifier\s*=\s*"([a-z0-9_]+)"', record)
+        try:
+            mods_blk = block(record, "modifiers")
+            if mods_blk:
+                raw_mods.extend(re.findall(r'"([a-z0-9_]+)"', mods_blk))
+        except ValueError:
+            pass
+        modifiers = list(dict.fromkeys(raw_mods))[:12]
+        dep_counts = {"minerals": 0, "energy": 0, "food": 0, "rare": 0}
+        for did in colony_dep_ids.get(colony_id, ()):
+            dtype = deposit_types.get(did, "")
+            if not dtype:
+                continue
+            if any(k in dtype for k in ("mineral", "ore", "vein", "mountain", "crater", "canyon", "prosperous_mesa")):
+                dep_counts["minerals"] += 1
+            elif any(k in dtype for k in ("energy", "geyser", "tempest", "hot_springs", "rushing_waterfall", "searing", "arid_highlands", "geothermal")):
+                dep_counts["energy"] += 1
+            elif any(k in dtype for k in ("farm", "agri", "lush", "fertile", "bountiful", "fungal", "lichen", "marvelous", "green_hills", "boggy")):
+                dep_counts["food"] += 1
+            elif any(k in dtype for k in ("betharian", "crystal", "motes", "fuming", "dust", "alien_pets", "zro", "dark_matter")):
+                dep_counts["rare"] += 1
         planet = {
             "id": colony_id, "planet_id": actual_planet_id, "name": parse_name(record, f"Colony {colony_id}"),
             "system": system_names.get(origin, ""),
+            "system_id": int(origin) if origin.isdigit() else None,
             "class": display_token(scalar(record, "planet_class", "unknown"), "pc_"),
             "class_key": scalar(record, "planet_class", ""),
             "size": round(numeric(record, "planet_size")),
             "size_known": scalar(record, "planet_size", None) is not None,
             "designation": display_token(designation_key, "col_"), "designation_key": designation_key,
+            "modifiers": modifiers,
+            "deposits": dep_counts,
             "stability": round(numeric(colony, "stability"), 1), "crime": round(numeric(colony, "crime"), 1),
             "pops": scaled_colony_value(numeric(colony, "num_sapient_pops")),
             "free_housing": scaled_colony_value(numeric(colony, "free_housing")),
@@ -1477,7 +1909,8 @@ def parse_ship_builds(game: str, player: str, empire_net: dict, military: float)
     return {"designs": designs, "recommendation": recommendation}
 
 
-def parse_player_fleets(game: str, player: str, designs: list[dict]) -> dict:
+def parse_player_fleets(game: str, player: str, designs: list[dict],
+                        galaxy_index: dict | None = None) -> dict:
     """Read owned military fleets and infer class usage from saved fleet plans.
 
     The save records naval capacity used but not its maximum. A plan's fleet_size
@@ -1553,8 +1986,14 @@ def parse_player_fleets(game: str, player: str, designs: list[dict]) -> dict:
         if not changed:
             break
 
-    systems = {key: parse_name(raw, "Unknown system")
-               for key, raw in indexed_entries(block(game, "galactic_object", top_level=True))}
+    if galaxy_index is not None:
+        systems = galaxy_index.get("system_names") or {}
+    else:
+        try:
+            systems = {key: parse_name(raw, "Unknown system")
+                       for key, raw in indexed_entries(block(game, "galactic_object", top_level=True))}
+        except ValueError:
+            systems = {}
     fleets = []
     class_usage = {}
     for fleet_id, raw in fleet_blocks.items():
@@ -1604,6 +2043,328 @@ def parse_player_fleets(game: str, player: str, designs: list[dict]) -> dict:
     for design in designs:
         design["naval_usage"] = weights.get(design["size_key"])
     return {"fleets": fleets, "class_usage": class_usage, "usage_status": usage_status}
+
+
+_STARBASE_LEVEL_LABELS: dict[str, tuple[int, str]] = {
+    "starbase_level_outpost": (0, "Outpost"),
+    "starbase_level_starport": (1, "Starport"),
+    "starbase_level_starhold": (2, "Starhold"),
+    "starbase_level_starfortress": (3, "Star Fortress"),
+    "starbase_level_citadel": (4, "Citadel"),
+}
+
+_AGGRESSIVE_PERSONALITIES = frozenset({
+    "fanatic_purifiers", "devouring_swarm", "exterminators", "metalhead",
+    "hegemonic_imperialists", "democratic_crusaders", "slaving_despots", "honorbound_warriors",
+})
+
+
+def _extract_token_list(section: str) -> list[str]:
+    """Extract quoted or unquoted module/building tokens from a Clausewitz block."""
+    if not section:
+        return []
+    inner = section.strip()
+    if inner.startswith("{") and inner.endswith("}"):
+        inner = inner[1:-1]
+    return [
+        tok for tok in re.findall(r'(?:=\s*|\b)"?([a-z][a-z0-9_]{2,})"?(?!\s*=)', inner.lower())
+        if tok not in ("yes", "no", "none")
+    ]
+
+
+def _parse_galaxy_starbase_index(game: str, player_id: int, contact_ids: set[int]) -> dict:
+    """Parse starbase_mgr and galactic_object once into a spoiler-safe shared index."""
+    sb_by_id: dict[int, dict] = {}
+    player_sb_ids: set[int] = set()
+    has_starbases = False
+    try:
+        sb_mgr = block(game, "starbase_mgr", top_level=True)
+        sb_section = block(sb_mgr, "starbases") if sb_mgr else ""
+        if sb_section:
+            has_starbases = True
+            entries = list(indexed_entries(sb_section, 2))
+            if not entries:
+                entries = list(indexed_entries(sb_section, 1))
+            for sbid, raw in entries:
+                owner_str = direct_scalar(raw, "owner", tabs=3, default=None)
+                if owner_str is None:
+                    owner_str = direct_scalar(raw, "owner", tabs=2, default=None)
+                if owner_str is None:
+                    owner_str = _top_level_scalar(raw, "owner")
+                if owner_str is None or not str(owner_str).isdigit():
+                    continue
+                owner_id = int(owner_str)
+                if owner_id != player_id and owner_id not in contact_ids:
+                    continue
+                level_raw = str(
+                    direct_scalar(raw, "level", tabs=3, default=None)
+                    or direct_scalar(raw, "level", tabs=2, default=None)
+                    or _top_level_scalar(raw, "level")
+                    or "starbase_level_outpost"
+                ).lower()
+                is_main = level_raw.startswith("starbase_level_")
+                tier, level_label = _STARBASE_LEVEL_LABELS.get(
+                    level_raw, (0, display_token(level_raw, "starbase_level_"))
+                )
+                if owner_id == player_id:
+                    modules = _extract_token_list(block(raw, "modules"))
+                    buildings = _extract_token_list(block(raw, "buildings"))
+                else:
+                    modules, buildings = [], []
+                sb_by_id[sbid] = {
+                    "id": sbid, "owner": owner_id, "tier": tier, "level": level_label,
+                    "is_main": is_main, "modules": modules[:12], "buildings": buildings[:8],
+                }
+                if owner_id == player_id:
+                    player_sb_ids.add(sbid)
+    except ValueError:
+        pass
+
+    system_names: dict[int, str] = {}
+    sys_owner: dict[int, int] = {}
+    player_systems: dict[int, dict] = {}
+    owned_sys_names: dict[int, str] = {}
+    owned_planet_to_sys: dict[int, int] = {}
+    try:
+        go_block = block(game, "galactic_object", top_level=True)
+        if go_block:
+            for sys_id, raw in indexed_entries(go_block, 1):
+                sys_name = parse_name(raw, f"System {sys_id}")
+                system_names[sys_id] = sys_name
+                if not sb_by_id:
+                    continue
+                cand_ids: list[int] = []
+                sbs_blk = block(raw, "starbases")
+                if sbs_blk:
+                    cand_ids.extend(int(v) for v in re.findall(r"\b\d+\b", sbs_blk))
+                if not cand_ids:
+                    sb_str = direct_scalar(raw, "starbase", tabs=2, default=None)
+                    if sb_str is None:
+                        sb_str = _top_level_scalar(raw, "starbase")
+                    if sb_str is not None and str(sb_str).isdigit():
+                        cand_ids.append(int(sb_str))
+                matched = [sb_by_id[cid] for cid in cand_ids if cid in sb_by_id]
+                if not matched:
+                    continue
+                matched.sort(key=lambda sb: (
+                    0 if sb.get("is_main") else 1,
+                    0 if sb.get("owner") == player_id else 1,
+                    -sb.get("tier", 0),
+                ))
+                sb_info = matched[0]
+                sys_owner[sys_id] = sb_info["owner"]
+                if sb_info["owner"] == player_id:
+                    lanes = [int(n) for n in re.findall(r"\bto\s*=\s*(\d+)", block(raw, "hyperlane"))]
+                    player_systems[sys_id] = {
+                        "id": sys_id,
+                        "name": sys_name,
+                        "starbase": sb_info,
+                        "neighbors": list(dict.fromkeys(lanes)),
+                    }
+                    owned_sys_names[sys_id] = sys_name
+                    for pid_str in re.findall(r"\bplanet\s*=\s*(\d+)", raw):
+                        owned_planet_to_sys[int(pid_str)] = sys_id
+    except ValueError:
+        pass
+
+    return {
+        "has_starbases": has_starbases,
+        "player_sb_ids": player_sb_ids,
+        "system_names": system_names,
+        "sys_owner": sys_owner,
+        "player_systems": player_systems,
+        "owned_sys_names": owned_sys_names,
+        "owned_planet_to_sys": owned_planet_to_sys,
+    }
+
+
+def parse_border_defenses(game: str, player_id: int, contacts: list[dict],
+                          planets: list[dict], player_stats: dict,
+                          galaxy_index: dict | None = None) -> dict:
+    """Detect spoiler-safe frontline border chokepoints touching active wars or hostile contacted empires.
+
+    Reads ONLY player-owned starbases and hyperlanes directly leaving player-owned systems,
+    matching neighbor system owners strictly against already-contacted empires.
+    """
+    contact_by_id = {int(c["id"]): c for c in contacts if isinstance(c, dict) and isinstance(c.get("id"), int)}
+    war_enemy_ids = {
+        cid for cid, c in contact_by_id.items()
+        if any(isinstance(w, dict) and w.get("against_player") for w in (c.get("wars") or []))
+    }
+    hostile_ids = {
+        cid for cid, c in contact_by_id.items()
+        if cid not in war_enemy_ids and (
+            (isinstance(c.get("opinion"), (int, float)) and not isinstance(c.get("opinion"), bool) and c["opinion"] < -50)
+            or bool((c.get("relation") or {}).get("hostile"))
+            or (isinstance(c.get("intel"), (int, float)) and not isinstance(c.get("intel"), bool) and c["intel"] >= 10
+                and str(c.get("personality") or "").lower() in _AGGRESSIVE_PERSONALITIES)
+        )
+    }
+
+    idx = galaxy_index if galaxy_index is not None else _parse_galaxy_starbase_index(game, player_id, set(contact_by_id))
+    if not idx.get("has_starbases"):
+        return {"status": "unavailable", "at_war": bool(war_enemy_ids), "chokepoints": [], "owned_systems": 0, "summary": "No starbase border data recorded in this save."}
+
+    player_systems = idx.get("player_systems") or {}
+    sys_owner = idx.get("sys_owner") or {}
+    if not idx.get("player_sb_ids") or not player_systems:
+        return {"status": "unavailable", "at_war": bool(war_enemy_ids), "chokepoints": [], "owned_systems": 0, "summary": "No owned starbase systems found in this save."}
+
+    planet_by_sys: dict[int, list[dict]] = {}
+    for p in planets:
+        sid = p.get("system_id")
+        if isinstance(sid, int):
+            planet_by_sys.setdefault(sid, []).append(p)
+
+    sb_used = int(_safe_float(player_stats.get("starbase_used"), 0))
+    sb_cap = int(_safe_float(player_stats.get("starbase_capacity"), 0))
+    has_sb_headroom = sb_cap <= 0 or sb_used < sb_cap
+
+    chokepoints: list[dict] = []
+    for sys_id, sdata in player_systems.items():
+        enemy_contacts: list[dict] = []
+        threat_kind = None
+        for nb_id in sdata["neighbors"]:
+            nb_owner = sys_owner.get(nb_id)
+            if nb_owner in war_enemy_ids:
+                threat_kind = "war_front"
+                c = contact_by_id.get(nb_owner)
+                cname = (c.get("name") if isinstance(c, dict) else None) or f"Empire {nb_owner}"
+                if cname not in [e["name"] for e in enemy_contacts]:
+                    enemy_contacts.append({"name": cname, "status": "at_war"})
+            elif nb_owner in hostile_ids:
+                if threat_kind != "war_front":
+                    threat_kind = "hostile_border"
+                c = contact_by_id.get(nb_owner)
+                cname = (c.get("name") if isinstance(c, dict) else None) or f"Empire {nb_owner}"
+                if cname not in [e["name"] for e in enemy_contacts]:
+                    enemy_contacts.append({"name": cname, "status": "hostile"})
+        if not threat_kind:
+            continue
+        sb = sdata["starbase"]
+        local_planets = planet_by_sys.get(sys_id, [])
+        fortress_colony = local_planets[0]["name"] if local_planets else None
+        defense_mods = [m for m in sb["modules"] if any(k in m for k in ("gun", "missile", "hangar"))]
+        actions: list[str] = []
+        if sb["tier"] < 2:
+            if has_sb_headroom or sb["tier"] >= 1:
+                actions.append(f"Upgrade {sb['level']} → Starhold/Star Fortress Bastion (Hangar Bays + Missile Batteries).")
+            else:
+                actions.append(f"At Starbase Cap ({sb_used}/{sb_cap}) — downgrade an interior non-essential Starbase before upgrading this border Outpost.")
+        elif len(defense_mods) < 2:
+            actions.append("Fit Hangar Bays + Missile Batteries, Target Uplink Computer (+50% range), and Communications Jammer (-20% enemy speed).")
+        else:
+            actions.append("Maintain Defense Platforms (Hangar/Missile/Ion Cannon) up to cap without starving mobile fleet Alloys.")
+        if fortress_colony:
+            actions.append(f"Fortress World ({fortress_colony}): add Strongholds/Fortresses (FTL Inhibitor + Defense Armies + Naval Cap) and Planetary Shield Generator.")
+        actions.append("Stage your mobile combat fleet at a Crew Quarters starbase 1–2 jumps behind this chokepoint to cut upkeep and reinforce on contact.")
+        chokepoints.append({
+            "system_id": sys_id,
+            "system": sdata["name"],
+            "threat": threat_kind,
+            "enemies": enemy_contacts[:3],
+            "starbase_level": sb["level"],
+            "starbase_tier": sb["tier"],
+            "defense_modules": len(defense_mods),
+            "fortress_colony": fortress_colony,
+            "actions": actions[:3],
+        })
+
+    chokepoints.sort(key=lambda item: (0 if item["threat"] == "war_front" else 1, item["starbase_tier"], item["system"]))
+    summary = (
+        f"{len(chokepoints)} frontline border chokepoint(s) identified across {len(player_systems)} owned systems."
+        if chokepoints else
+        f"No active war or hostile-neighbor border chokepoints detected across {len(player_systems)} owned systems."
+    )
+    return {
+        "status": "ready",
+        "at_war": bool(war_enemy_ids),
+        "owned_systems": len(player_systems),
+        "starbase_used": sb_used,
+        "starbase_capacity": sb_cap,
+        "chokepoints": chokepoints[:6],
+        "summary": summary,
+    }
+
+
+def parse_player_discoveries(game: str, player: str, player_id: int, planets: list[dict],
+                             galaxy_index: dict | None = None) -> dict:
+    """Read player-owned Relics and active Archaeological Sites inside player-owned space (spoiler-safe)."""
+    try:
+        relics_block = block(player, "relics")
+    except ValueError:
+        relics_block = ""
+    owned_relics = list(dict.fromkeys(re.findall(r'"(r_[a-z0-9_]+)"', relics_block)))[:32]
+
+    # Match archaeological sites strictly on player-owned planets or inside player-owned systems.
+    owned_planet_ids = {p.get("planet_id") for p in planets if isinstance(p.get("planet_id"), int)}
+    planet_names = {p.get("planet_id"): p.get("name") for p in planets if isinstance(p.get("planet_id"), int)}
+
+    idx = galaxy_index if galaxy_index is not None else _parse_galaxy_starbase_index(game, player_id, set())
+    owned_sys_ids: dict[int, str] = idx.get("owned_sys_names") or {}
+    owned_planet_to_sys: dict[int, int] = idx.get("owned_planet_to_sys") or {}
+
+    sites_out: list[dict] = []
+    try:
+        arch_root = block(game, "archaeological_sites", top_level=True)
+        sites_block = block(arch_root, "sites") if arch_root else ""
+        site_entries = list(indexed_entries(sites_block, 2)) if sites_block else []
+        if not site_entries and sites_block:
+            site_entries = list(indexed_entries(sites_block, 1))
+        if not site_entries and arch_root:
+            site_entries = list(indexed_entries(arch_root, 1))
+        for sid, raw in site_entries:
+            stype = str(
+                direct_scalar(raw, "type", tabs=3, default=None)
+                or direct_scalar(raw, "type", tabs=2, default=None)
+                or _top_level_scalar(raw, "type")
+                or ""
+            ).strip()
+            if not stype:
+                continue
+            loc_owner = _top_level_scalar(raw, "owner")
+            if loc_owner is not None and str(loc_owner) not in (str(player_id), "4294967295", ""):
+                continue
+            planet_ref = _top_level_scalar(raw, "planet")
+            sys_ref = _top_level_scalar(raw, "galactic_object") or _top_level_scalar(raw, "system")
+            pid_int = int(planet_ref) if (planet_ref is not None and str(planet_ref).isdigit()) else None
+            sid_int = int(sys_ref) if (sys_ref is not None and str(sys_ref).isdigit()) else None
+            in_player_space = (
+                (loc_owner is not None and str(loc_owner) == str(player_id))
+                or (pid_int is not None and (pid_int in owned_planet_ids or pid_int in owned_planet_to_sys))
+                or (sid_int is not None and sid_int in owned_sys_ids)
+            )
+            if not in_player_space:
+                continue
+            raw_stage = _top_level_scalar(raw, "current_stage")
+            if raw_stage is None:
+                raw_stage = _top_level_scalar(raw, "stage")
+            stage = int(_safe_float(raw_stage, 0))
+            completed = str(_top_level_scalar(raw, "completed") or "no").lower() == "yes"
+            if pid_int is not None and pid_int in planet_names:
+                location = planet_names[pid_int]
+            elif pid_int is not None and pid_int in owned_planet_to_sys:
+                location = owned_sys_ids.get(owned_planet_to_sys[pid_int], "Owned space")
+            elif sid_int is not None and sid_int in owned_sys_ids:
+                location = owned_sys_ids[sid_int]
+            else:
+                location = "Owned space"
+            sites_out.append({
+                "id": sid,
+                "type": stype,
+                "name": display_token(stype, "site_"),
+                "stage": stage,
+                "completed": completed,
+                "location": location,
+            })
+    except ValueError:
+        pass
+
+    return {
+        "owned_relics": owned_relics,
+        "active_sites": [s for s in sites_out if not s["completed"]][:10],
+        "completed_sites": len([s for s in sites_out if s["completed"]]),
+    }
 
 
 def bounded_zip_text(archive: zipfile.ZipFile, name: str, limit: int) -> str:
@@ -1719,9 +2480,13 @@ def _parse_save_texts(meta: str, game: str, *, path: Path | None, filename: str,
     policies = parse_policies(player)
     ship_builds = (parse_ship_builds(game, player, net, military)
                    if include_details else {"designs": [], "recommendation": {}})
+    founder_info = _founder_species_info(game, player)
     profile = parse_empire_profile(
         player, policies, ship_builds.get("designs"),
-        species_class=_founder_species_class(game, player),
+        species_class=founder_info["species_class"],
+        species_traits=founder_info["traits"],
+        climate_pref=founder_info["climate_pref"],
+        ideal_class=founder_info["ideal_class"],
     )
     installed = (installed_context(game_dir, path, version, save_mods)
                  if path is not None else {"version": None, "checksum": None,
@@ -1764,9 +2529,21 @@ def _parse_save_texts(meta: str, game: str, *, path: Path | None, filename: str,
         snapshot["planets"] = parse_planets(
             game, player, net, profile=profile, snapshot=snapshot, game_dir=game_dir,
         )
+        contact_ids = {int(c["id"]) for c in contacts if isinstance(c, dict) and isinstance(c.get("id"), int)}
+        galaxy_index = _parse_galaxy_starbase_index(game, player_id, contact_ids)
+        snapshot["border_defenses"] = parse_border_defenses(
+            game, player_id, contacts, snapshot["planets"], snapshot["player"],
+            galaxy_index=galaxy_index,
+        )
+        snapshot["discoveries"] = parse_player_discoveries(
+            game, player, player_id, snapshot["planets"],
+            galaxy_index=galaxy_index,
+        )
         snapshot["ship_builds"] = ship_builds
         snapshot["ship_builds"].update(parse_player_fleets(
-            game, player, snapshot["ship_builds"]["designs"]))
+            game, player, snapshot["ship_builds"]["designs"],
+            galaxy_index=galaxy_index,
+        ))
         component_prerequisite_evidence(
             snapshot["ship_builds"]["designs"], snapshot["technology"], game_dir,
             snapshot["campaign"]["installed"]["version_match"])

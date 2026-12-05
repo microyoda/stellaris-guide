@@ -150,6 +150,28 @@ def build_evidence_packet(snapshot: dict, advice: dict, question: str, active_vi
         for goal in goals[:5]:
             references[f"G{len(references) + 1}"] = {"kind": "goal",
                 **_fields(goal, ("id", "title", "detail", "action", "reason", "in_game_check"))}
+    border_info = snapshot.get("border_defenses") or {}
+    if (context.topic in ("war", "ships", "next_move") or (view_fallback and active_view == "ships")):
+        for cp in (border_info.get("chokepoints") or [])[:6]:
+            if isinstance(cp, dict) and cp.get("system"):
+                references[f"B{len(references) + 1}"] = {
+                    "kind": "border_chokepoint",
+                    "name": cp["system"],
+                    **_fields(cp, ("system", "threat", "starbase_level", "defense_modules", "fortress_colony", "enemies", "actions")),
+                }
+    disc_info = snapshot.get("discoveries") or {}
+    if context.topic == "exploration":
+        owned_relics = disc_info.get("owned_relics") or []
+        active_sites = disc_info.get("active_sites") or []
+        if owned_relics or active_sites:
+            references[f"D{len(references) + 1}"] = {
+                "kind": "discoveries",
+                "owned_relics": list(owned_relics)[:16],
+                "active_sites": [
+                    _fields(s, ("name", "type", "stage", "location"))
+                    for s in active_sites[:6] if isinstance(s, dict)
+                ],
+            }
     return packet
 
 

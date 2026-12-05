@@ -92,3 +92,39 @@ body[data-view]:not([data-view="main"]) .indicators,body[data-view]:not([data-vi
 .benchmark-next p{margin:4px 0 0;font-size:12px;color:#cde4ef;line-height:1.4}
 .benchmark-caveat{color:var(--muted);font-size:10px;line-height:1.4}
 .quick-actions button.quick-urgent{border-color:rgba(240,128,128,.55);background:rgba(92,32,42,.42);color:#ffd9d3}
+
+/* Smart Colony Designation, Growth Tip, Codex Graph pills, Traditions & Border Chokepoints */
+.goal-heading-actions{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.goal-graph-btn{border:1px solid #2b6572;background:#0d2734;color:#8fece6;border-radius:999px;padding:2px 8px;font:inherit;font-size:10px;font-weight:600;cursor:pointer;white-space:nowrap}
+.goal-graph-btn:hover{border-color:var(--teal);background:#133849;color:#ffffff}
+.purpose-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.why-chip-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.why-chip{font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid #2a4a63;background:#0b1e2f;color:#b8d7ea}
+.colony-smart-line{margin-top:6px;font-size:11px;color:#b5cde0}
+.colony-growth-box{margin-top:8px;padding:8px 10px;border:1px solid #24485c;border-left:2px solid var(--teal);border-radius:0 8px 8px 0;background:#091a28}
+.colony-growth-box p{margin:4px 0 2px;font-size:11px;color:#c9dfed;line-height:1.4}
+.colony-growth-box small{font-size:10px;color:#8ea8bc;line-height:1.35}
+
+.traditions-panel{margin-bottom:14px}
+.traditions-panel[hidden]{display:none}
+.traditions-body{padding-top:10px;display:grid;gap:10px}
+.trad-status-line{font-size:11.5px;color:#bdd5e6;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.trad-slot-warn{padding:7px 10px;border-radius:8px;border:1px solid #6e5525;background:#241c0d;color:#f6d486;font-size:11px}
+.trad-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trad-grid h3{margin:0 0 7px;font-size:11.5px;text-transform:uppercase;letter-spacing:.7px;color:#8faac0}
+.trad-list{display:grid;gap:7px}
+.trad-rec-card{padding:8px 10px;border:1px solid #223d54;border-radius:9px;background:#091725}
+.trad-rec-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px}
+.trad-rec-card strong{font-size:12px;color:#eaf6ff}
+.trad-rec-card p{margin:0;font-size:11px;color:#a5bed1;line-height:1.4}
+
+.border-defense-panel{margin-top:14px;border-left:3px solid var(--gold)}
+.border-defense-panel.at-war{border-left-color:var(--coral);background:linear-gradient(180deg,rgba(64,22,30,.28),var(--surface))}
+.chokepoint-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:8px}
+.chokepoint-card{padding:10px 12px;border:1px solid #27445c;border-radius:9px;background:#091725;display:grid;gap:5px}
+.chokepoint-card.war-front{border-color:#7d3b46;background:#1b1218}
+.chokepoint-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chokepoint-card strong{font-size:13px;color:#f0f8ff}
+.chokepoint-card small{font-size:10.5px;color:#9bb5c9}
+.chokepoint-card ul{margin:4px 0 0;padding-left:16px;display:grid;gap:4px;font-size:11px;color:#c3dae8;line-height:1.4}
+@media(max-width:960px){.trad-grid{grid-template-columns:1fr}}

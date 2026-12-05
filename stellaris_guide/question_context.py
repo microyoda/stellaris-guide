@@ -313,6 +313,9 @@ _NON_COLONY_PHRASES = {
     "traditions", "claims", "edicts", "building ships", "my starbases", "starbases",
     "ships", "my ships", "fleet", "my fleet", "fleets", "my fleets", "navy",
     "my navy", "war", "defense", "offense", "economy", "my economy",
+    "population", "population growth", "pop growth", "more population", "more pops",
+    "luxury residence", "luxury residences", "gene clinic", "gene clinics", "medical center",
+    "border defense", "border defenses", "war defense",
 }
 
 
@@ -358,13 +361,17 @@ def _detect_focus(topic: str, words: str, tp_mentions: list[tuple[str, str]] | N
             if _has(words, *phrases):
                 return key
     elif topic == "exploration":
+        if _has(words, "relic", "relics", "rubricator", "kleptomaniac", "zarqlan", "last baol", "baol",
+                "omnicodex", "cybrex war forge", "war forge", "eternal throne", "surveyor",
+                "psionic archive", "zroni", "yuht", "khan s throne", "contingency core", "miniature galaxy"):
+            return "relic_opportunities"
         if _has(words, "anomaly", "anomalies"):
             return "anomalies"
-        if _has(words, "archaeological", "archaeology", "archeology", "dig site", "dig sites", "excavate", "excavation"):
+        if _has(words, "archaeological", "archaeology", "archeology", "dig site", "dig sites", "excavate", "excavation", "excavations"):
             return "dig_sites"
         if _has(words, "astral rift", "astral rifts", "astral thread", "astral threads"):
             return "astral_rifts"
-        if _has(words, "relic", "relics", "minor artifact", "minor artifacts"):
+        if _has(words, "minor artifact", "minor artifacts"):
             return "relics"
         return "route"
     elif topic == "diplomacy_gc":
@@ -381,6 +388,11 @@ def _detect_focus(topic: str, words: str, tp_mentions: list[tuple[str, str]] | N
         if _has(words, "colony ascension", "planetary ascension"):
             return "planetary_ascension"
     elif topic == "population":
+        if _has(words, "luxury residence", "luxury residences", "gene clinic", "gene clinics",
+                "medical center", "medical centers", "cyto revitalization"):
+            return "clinic_vs_residence"
+        if _has(words, "tech", "technology", "technologies", "research"):
+            return "pop_tech"
         if _has(words, "won t generate", "wont generate", "not growing", "not generating", "no pop growth",
                 "stopped growing", "stalled growth", "zero growth", "bug where"):
             return "pop_not_growing"
@@ -411,8 +423,13 @@ def _detect_focus(topic: str, words: str, tp_mentions: list[tuple[str, str]] | N
             return "ship_designer"
         if _has(words, "cloaking", "cloak", "cloaked", "stealth fleet"):
             return "cloaking"
-        if _has(words, "chokepoint", "choke point", "bastion", "defensive starbase"):
-            return "chokepoint_starbase"
+        if (_has(words, "first wall", "border defense", "border defenses", "defend border", "defend borders",
+                 "border chokepoint", "border chokepoints", "war defense",
+                 "fortify", "defense platform", "defense platforms", "fortress colony", "fortress colonies",
+                 "protect my empire", "protect our empire", "chokepoint", "choke point",
+                 "bastion", "bastions", "defensive starbase")
+                or _has(raw_words, "fortress world", "fortress worlds")):
+            return "border_defense"
         if _has(words, "science ship", "science ships", "survey ship", "survey ships"):
             return "science_ship"
         if _has(words, "construction ship", "construction ships", "constructor", "constructors"):
@@ -437,6 +454,13 @@ def _detect_focus(topic: str, words: str, tp_mentions: list[tuple[str, str]] | N
                 "plasma", "kinetic", "flak"):
             return "ship_config"
     elif topic == "war":
+        if (_has(words, "first wall", "border defense", "border defenses", "defend border", "defend borders",
+                 "border chokepoint", "border chokepoints", "war defense",
+                 "fortify", "defense platform", "defense platforms", "fortress colony", "fortress colonies",
+                 "protect my empire", "protect our empire", "chokepoint", "choke point",
+                 "bastion", "bastions")
+                or _has(raw_words, "fortress world", "fortress worlds")):
+            return "border_defense"
         if _has(words, "army", "armies", "planetary invasion", "space invasion", "space invasions",
                 "orbital bombardment", "bombardment", "ground combat", "invade planet", "plan a fleet for"):
             return "ground_combat"
@@ -598,8 +622,10 @@ def classify_question(question: str, snapshot: dict) -> QuestionContext:
               "improve relations", "improve relation"):
         topic = "diplomacy_gc"
     elif _has(words, "anomaly", "anomalies", "archaeological", "archaeology", "archeology",
-              "dig site", "dig sites", "astral rift", "astral rifts", "astral thread",
-              "relic", "relics", "minor artifact", "minor artifacts",
+              "dig site", "dig sites", "excavation", "excavations", "astral rift", "astral rifts", "astral thread",
+              "relic", "relics", "minor artifact", "minor artifacts", "rubricator", "kleptomaniac",
+              "zarqlan", "last baol", "omnicodex", "cybrex war forge", "war forge", "eternal throne",
+              "surveyor", "psionic archive", "zroni", "yuht", "khan s throne", "contingency core", "miniature galaxy",
               "route for exploration", "efficient route for exploration", "exploration route"):
         topic = "exploration"
     elif _has(words, "megastructure", "megastructures", "dyson swarm", "dyson sphere",
@@ -617,6 +643,8 @@ def classify_question(question: str, snapshot: dict) -> QuestionContext:
         topic = "policy"
     elif _has(words, "population", "populations", "pop growth", "pops", "migration",
               "immigration", "assembly", "grow pops", "grow population",
+              "luxury residence", "luxury residences", "gene clinic", "gene clinics",
+              "medical center", "medical centers", "cyto revitalization",
               "resettle", "resettlement", "robot", "robots", "won t generate", "wont generate"):
         topic = "population"
     elif _has(words, "science ship", "science ships", "survey ship", "survey ships",
@@ -624,6 +652,12 @@ def classify_question(question: str, snapshot: dict) -> QuestionContext:
               "colony ship", "colony ships", "fleet stuck", "stuck in a system",
               "ship designer", "chokepoint", "choke point"):
         topic = "ships"
+    elif (_has(words, "first wall", "border defense", "border defenses", "defend border", "defend borders",
+               "border chokepoint", "border chokepoints", "war defense",
+               "fortify", "defense platform", "defense platforms", "fortress colony", "fortress colonies",
+               "bastion", "bastions", "protect my empire", "protect our empire")
+          or _has(raw_words, "fortress world", "fortress worlds")):
+        topic = "war"
     elif _has(words, "army", "armies", "planetary invasion", "space invasion", "space invasions",
               "orbital bombardment", "bombardment", "war exhaustion", "status quo",
               "make claims", "declare war", "avoid war", "win a war", "xenos war"):
@@ -644,9 +678,10 @@ def classify_question(question: str, snapshot: dict) -> QuestionContext:
               "fleet capacity", "fleet cap", "starbase", "starbases",
               "armor", "shield", "shields", "loadout", "torpedoes", "flak", "ship loadout"):
         topic = "ships"
-    elif _has(words, "economy", "economic", "resource", "resources", "alloy", "alloys",
-              "energy", "mineral", "minerals", "food", "consumer goods", "consumer good",
-              "unity", "influence", "income", "deficit", "output", "upkeep"):
+    elif (_has(words, "economy", "economic", "resource", "resources", "alloy", "alloys",
+               "energy", "mineral", "minerals", "food", "consumer goods", "consumer good",
+               "unity", "influence", "income", "deficit", "output", "upkeep")
+          and not _has(words, "designation", "designations")):
         topic = "economy"
     elif _has(words, "attack", "war", "invade"):
         topic = "war"
@@ -675,13 +710,24 @@ def classify_question(question: str, snapshot: dict) -> QuestionContext:
     scope = "planet" if planet or planet_ambiguous else "contact" if contact or contact_ambiguous else "general"
     focus = _detect_focus(topic, words, tp_mentions, raw_words)
     missing_name = None
-    if not planet and not planet_ambiguous and topic in {"planet", "economy", "population", "policy"}:
+    _generic_colony_tokens = frozenset({
+        "planet", "planets", "world", "worlds", "colony", "colonies", "pops", "pop",
+        "growth", "growing", "population", "capital", "habitability", "housing",
+        "amenities", "stability", "research", "alloys", "minerals", "energy", "food",
+        "empire", "game", "early", "mid", "late", "war", "crisis",
+    })
+    if (not planet and not planet_ambiguous
+            and topic in {"planet", "economy", "population", "policy"}
+            and focus != "pop_tech"):
         match = (re.search(r"\b(?:in|on|at|for)\s+([\w-]+(?:\s+[\w-]+){0,3})\s*[?.!]*$", text, re.I)
                  or re.search(r"\b(?:improve|fix|grow|develop)\s+([\w-]+(?:\s+[\w-]+){0,3}?)\s+(?:economy|population|colony)\b", text, re.I))
         if match:
             cand = _words(match.group(1))
             stripped = re.sub(r"^(?:a|an|the|one|my|our|your|this|that)\s+", "", cand)
-            if cand not in _NON_COLONY_PHRASES and stripped not in _NON_COLONY_PHRASES:
+            tokens = set(stripped.split())
+            if (cand not in _NON_COLONY_PHRASES
+                    and stripped not in _NON_COLONY_PHRASES
+                    and not (tokens & _generic_colony_tokens)):
                 missing_name, scope = match.group(1), "planet"
     if not contact and not contact_ambiguous and topic == "espionage":
         match = re.search(r"\b(?:on|from|against)\s+([\w-]+(?:\s+[\w-]+){0,3})\s*[?.!]*$", text, re.I)

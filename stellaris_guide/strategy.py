@@ -371,13 +371,35 @@ def describe_priority(item, snapshot):
                 "unknown": (45, "Deficit with unknown stock cover")}[urgency]
     if key.startswith("colony:"):
         return 90, "Urgent saved colony condition"
+    if key == "war:chokepoint":
+        return 85, "Active war frontline chokepoint needs First Wall defense"
     if key == "grow:alloys":
-        return 55, "Alloy income below the Guide's fleet preparation target"
+        if item.get("_war_surge"):
+            return 80, "War or Crisis active — fleet alloy surge needed"
+        return 55, "Alloy income below your current campaign stage target"
+    if key == "war:energy_upkeep":
+        return 72, "War or Crisis active — protect Energy margin for undocked fleet upkeep"
+    if key == "grow:minerals":
+        return 60, "Early game infrastructure — Minerals fund colonies, districts, and stations"
     if key == "fleet":
         return 40, "Fleet preparation while monthly alloy income is positive"
     if key.startswith("diplomacy:"):
         return 30, "Contacted empire has strongly negative recorded opinion"
     return 20, "Routine preparation"
+
+
+def _codex_concept_for_goal(key: str) -> str:
+    if key == "war:chokepoint":
+        return "starbase"
+    if key == "fleet":
+        return "ship"
+    if key.startswith("colony:"):
+        return "stability"
+    if key.startswith("diplomacy:"):
+        return "diplomacy"
+    if key.startswith(("deficit:", "grow:", "war:energy")):
+        return "resources"
+    return "planetary_management"
 
 
 def enrich_goal(item, snapshot):
@@ -392,9 +414,11 @@ def enrich_goal(item, snapshot):
                 in_game_check=first.get("check", "Verify in game."),
                 severity="urgent" if score >= 90 else "watch" if score >= 55 else "planned",
                 priority_score=score, rank_reason=rank_reason,
+                codex_concept=_codex_concept_for_goal(item["key"]),
                 visibility="player-visible", source_rule="Guide v1.6 heuristic",
                 source_game_version=snapshot.get("campaign", {}).get("save_version"),
                 confidence="Based on the selected save; check current conditions in game.")
+    item.pop("_war_surge", None)
     return item
 
 
@@ -597,6 +621,61 @@ def build_campaign_benchmark(snapshot: dict) -> dict:
     }
 
 
+def compute_resource_targets(snapshot: dict, year: int) -> dict:
+    """Compute stage- and threat-aware Minerals, Alloys, and Energy fleet-upkeep targets (spoiler-safe)."""
+    player = snapshot.get("player") or {}
+    contacts = snapshot.get("contacts") or []
+    at_war = any(
+        isinstance(c, dict) and any(isinstance(w, dict) and w.get("against_player") for w in (c.get("wars") or []))
+        for c in contacts
+    )
+    crises = detect_contacted_crises(snapshot)
+    surge = at_war or bool(crises)
+    naval_used = finite_number(player.get("naval_used")) or 0.0
+
+    # Active checkpoint lower bound for alloys when year is readable.
+    cp_alloy = 25
+    if year and year >= 2200:
+        for cp in CAMPAIGN_CHECKPOINTS:
+            if year >= cp["year"]:
+                cp_alloy = cp["targets"]["alloys"][0]
+        if year < CAMPAIGN_CHECKPOINTS[0]["year"]:
+            cp_alloy = 15
+
+    if surge:
+        base_alloy = max(25, cp_alloy)
+        alloy_target = int(round(base_alloy * 1.5))
+        energy_floor = max(30, int(round(naval_used * 0.35)))
+        return {
+            "mode": "war_crisis_surge",
+            "label": "War / Crisis Surge: Alloys & Fleet Energy Upkeep",
+            "at_war": at_war,
+            "crisis_active": bool(crises),
+            "alloy_target": alloy_target,
+            "minerals_target": 35,
+            "energy_floor": energy_floor,
+        }
+    if year and year < 2245:
+        return {
+            "mode": "early_infrastructure",
+            "label": "Early Game: Infrastructure First, Steady Alloys",
+            "at_war": False,
+            "crisis_active": False,
+            "alloy_target": max(15, min(40, cp_alloy)),
+            "minerals_target": 30 if year < 2220 else 45,
+            "energy_floor": 10,
+        }
+    return {
+        "mode": "mid_scale",
+        "label": "Mid/Late Game: Specialize & Scale Up",
+        "at_war": False,
+        "crisis_active": False,
+        "alloy_target": max(25, cp_alloy) if year else 25,
+        "minerals_target": 50,
+        "energy_floor": 20,
+    }
+
+
 def make_plan(snapshot, history, stored=None, game_dir=""):
     player = snapshot["player"]
     profile = player.get("profile") or {}
@@ -664,18 +743,119 @@ def make_plan(snapshot, history, stored=None, game_dir=""):
             and net.get("influence", 0) < 2):
         alerts.append({"title": "Check Ideology upkeep",
                        "detail": "Willpower Ideology is active while monthly Influence is low; check Ideological Momentum and upkeep in game."})
+    targets = compute_resource_targets(snapshot, year)
+    minerals_net = net.get("minerals", 0)
+    energy_net = net.get("energy", 0)
     alloys = net.get("alloys", 0)
-    if alloys < 25:
-        goals.append(goal("grow:alloys", "Grow alloy income",
-                          f"Raise monthly alloys from {signed(alloys)} toward +25 before major fleet orders.",
-                          year + 5, "net:alloys", alloys, 25,
-                          resource_steps(snapshot, "alloys", game_dir=game_dir)))
+    alloy_target = targets["alloy_target"]
+
+    # Early game infrastructure: build Mineral flow for colonies, stations, and districts.
+    if (targets["mode"] == "early_infrastructure"
+            and net_known.get("minerals", True) is not False
+            and 0 <= minerals_net < targets["minerals_target"]):
+        goals.append(goal(
+            "grow:minerals",
+            "Build Mineral infrastructure",
+            f"Early game (Year {year}): raise Minerals from {signed(minerals_net)} toward +{targets['minerals_target']}/mo to keep colonies, districts, and mining/research stations building without stalling.",
+            year + 5, "net:minerals", minerals_net, targets["minerals_target"],
+            resource_steps(snapshot, "minerals", game_dir=game_dir),
+        ))
+
+    if alloys < alloy_target:
+        alloy_steps = resource_steps(snapshot, "alloys", game_dir=game_dir)
+        # Upstream supply-chain check: warn if Mineral headroom is tight before stacking Foundries.
+        civic_set = {str(c).lower() for c in (profile.get("civics") or [])}
+        uses_catalytic = bool(civic_set & {
+            "civic_catalytic_processing", "civic_corporate_catalytic_processing",
+            "civic_hive_catalytic_processing", "civic_machine_catalytic",
+        })
+        upstream_res = "food" if uses_catalytic else "minerals"
+        upstream_val = net.get(upstream_res, 0)
+        if not profile.get("is_nomad") and net_known.get(upstream_res, True) is not False and upstream_val < 15:
+            up_nav = resolve_menu_path(
+                "planet_districts",
+                target=f"{'Agriculture' if uses_catalytic else 'Mining'} District",
+                game_dir=game_dir,
+            )
+            alloy_steps.insert(0, step(
+                f"Secure {upstream_res.title()} headroom before stacking more Foundries.",
+                f"Each Metallurgist converts {upstream_res.title()} into Alloys; your saved {upstream_res} net is only {signed(upstream_val)}/mo.",
+                f"Keep {upstream_res} comfortably positive before adding multiple Industrial districts.",
+                ui_path=up_nav["ui_path"], hotkey=up_nav["hotkey"],
+            ))
+        if targets["mode"] == "war_crisis_surge" and not profile.get("is_gestalt"):
+            pol_nav = resolve_menu_path("policies", target="Economic Policy → Militarized Economy", game_dir=game_dir)
+            alloy_steps.append(step(
+                "Consider switching Economic Policy to Militarized Economy (+25% Alloys).",
+                "War/Crisis active — trades Consumer Goods output for immediate empire-wide Alloy surge.",
+                "Confirm Consumer Goods stock and net remain safe before switching (10-year cooldown).",
+                ui_path=pol_nav["ui_path"], hotkey=pol_nav["hotkey"],
+            ))
+        title = "Surge Alloys for war / crisis fleets" if targets["mode"] == "war_crisis_surge" else "Grow alloy income"
+        detail = (
+            f"War/Crisis mode: raise monthly alloys from {signed(alloys)} toward +{alloy_target}/mo to sustain fleet replacements and bastions."
+            if targets["mode"] == "war_crisis_surge"
+            else f"{targets['label']}: raise monthly alloys from {signed(alloys)} toward +{alloy_target}/mo before major fleet orders."
+        )
+        g_alloy = goal("grow:alloys", title, detail, year + 5, "net:alloys", alloys, alloy_target, alloy_steps[:3])
+        if targets["mode"] == "war_crisis_surge":
+            g_alloy["_war_surge"] = True
+        goals.append(g_alloy)
     else:
         power = player.get("military", 0)
         target = max(3000, int(power * 1.5))
         goals.append(goal("fleet", "Build a credible fleet",
                           f"Use {signed(alloys)} monthly alloys to work toward roughly {target:,} fleet power.",
                           year + 5, "military", power, target, fleet_steps(snapshot, game_dir=game_dir)))
+
+    # War/Crisis fleet Energy upkeep balance check.
+    if (targets["mode"] == "war_crisis_surge"
+            and net_known.get("energy", True) is not False
+            and 0 <= energy_net < targets["energy_floor"]):
+        e_steps = resource_steps(snapshot, "energy", game_dir=game_dir)[:2]
+        crew_nav = resolve_menu_path("starbases", target="Crew Quarters (-25% docked ship upkeep)", game_dir=game_dir)
+        e_steps.append(step(
+            "Dock standby fleets at Crew Quarters starbases and activate Capacity Subsidies if Edict Fund allows.",
+            f"Undocked wartime fleets spike Energy upkeep sharply; saved Energy net is {signed(energy_net)}/mo (recommended war buffer ≥ +{targets['energy_floor']}/mo).",
+            "Confirm Energy net after fleets undock and verify Starbase Capacity isn't exceeded.",
+            ui_path=crew_nav["ui_path"], hotkey=crew_nav["hotkey"],
+        ))
+        goals.append(goal(
+            "war:energy_upkeep",
+            "Balance Energy for navy fleet upkeep",
+            f"War/Crisis active: raise Energy margin from {signed(energy_net)} toward +{targets['energy_floor']}/mo so undocked fleets do not bankrupt Energy.",
+            year + 3, "net:energy", energy_net, targets["energy_floor"], e_steps[:3],
+        ))
+
+    # Active War Frontline Chokepoint ("First Wall") Defense goal.
+    border_info = snapshot.get("border_defenses") or {}
+    war_chokes = [c for c in (border_info.get("chokepoints") or []) if c.get("threat") == "war_front"]
+    if war_chokes:
+        lead_choke = war_chokes[0]
+        enemies_txt = ", ".join(e["name"] for e in (lead_choke.get("enemies") or [])) or "active enemy"
+        sb_nav = resolve_menu_path("starbases", target=f"{lead_choke['system']} Bastion", game_dir=game_dir)
+        choke_steps = [
+            step(
+                act,
+                f"{lead_choke['system']} ({lead_choke['starbase_level']}) directly borders {enemies_txt}.",
+                "Check Alloys, Starbase Capacity, and enemy fleet intel in game.",
+                ui_path=sb_nav["ui_path"] if idx == 0 else None,
+                hotkey=sb_nav["hotkey"] if idx == 0 else None,
+            )
+            for idx, act in enumerate(lead_choke.get("actions") or [])
+        ]
+        goals.append(goal(
+            "war:chokepoint",
+            f"Fortify {lead_choke['system']} (First Wall)",
+            f"{lead_choke['system']} ({lead_choke['starbase_level']}) borders war enemy {enemies_txt}" +
+            (f" and holds colony {lead_choke['fortress_colony']} (Fortress World candidate)." if lead_choke.get("fortress_colony") else "."),
+            year + 2, "military", player.get("military", 0), max(3000, int(player.get("military", 0) * 1.2)),
+            choke_steps[:3],
+        ))
+        alerts.append({
+            "title": f"Frontline: {lead_choke['system']}",
+            "detail": f"Borders war enemy {enemies_txt} ({lead_choke['starbase_level']}). Review First Wall defense in Fleet.",
+        })
     urgent = ([] if profile.get("is_nomad") else [
         p for p in snapshot.get("planets", [])
         if p.get("recommendation", {}).get("level") == "urgent"
@@ -745,6 +925,7 @@ def make_plan(snapshot, history, stored=None, game_dir=""):
             old and old.get("campaign") == campaign
             and old.get("target", 0) > old.get("baseline", 0)
             and old.get("status", "active") == "active"
+            and item["target"] <= old.get("target", 0)
         )
         if reuse_old:
             item["target"], item["due"], baseline = old["target"], old["due"], old["baseline"]
@@ -790,8 +971,11 @@ def make_plan(snapshot, history, stored=None, game_dir=""):
                                       if item["metric"].startswith("net:") else
                                       f"{item['current']:,.0f} / {item['target']:,.0f}")}
     outcome_summary = _update_outcome_summary(stored, campaign, active_keys, current_date, current_date_tuple, year)
+    from .traditions_data import recommend_traditions_and_perks
     return {"goals": goals[:5], "goal_catalog": goals, "alerts": alerts[:4],
             "window": f"{year + 5}–{year + 10}" if year else "Next 5–10 years",
+            "economy_mode": targets,
+            "traditions_guide": recommend_traditions_and_perks(snapshot),
             "benchmark": build_campaign_benchmark(snapshot),
             "outcome_summary": outcome_summary}
 

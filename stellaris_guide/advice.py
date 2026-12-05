@@ -31,7 +31,8 @@ from .guide_topics import (
     war_detail_answer,
 )
 from .question_context import QuestionContext, classify_question
-from .traditions_data import ASCENSION_PERKS, TRADITIONS, summarize_save_traditions
+from .relic_guide import answer_relic_opportunities
+from .traditions_data import ASCENSION_PERKS, TRADITIONS, recommend_traditions_and_perks, summarize_save_traditions
 from .wiki_knowledge import answer_wiki_concept, is_definitional_query, lookup_concept, strip_query_wrappers
 
 
@@ -480,7 +481,7 @@ def ship_answer(snapshot: dict, context: QuestionContext | None = None) -> str:
     focus = context.focus if context else None
     mode = context.mode if context else "status"
 
-    if focus in ("ship_designer", "fleet_stuck", "chokepoint_starbase",
+    if focus in ("ship_designer", "fleet_stuck",
                  "hull_corvette", "hull_battleship", "hull_cruiser", "cloaking"):
         return ship_detail_answer(focus, snapshot)
 
@@ -1113,6 +1114,158 @@ def _format_single_tp(kind: str, key: str, snapshot: dict, summary: dict, raw_te
     return format_card(title, bullets, "Verify exact prerequisites in your Traditions & Relics screen.")
 
 
+def _pop_growth_tech_answer(snapshot: dict) -> str:
+    """Recommend verified Stellaris 4.6 pop-growth technologies matched against the save's tech state."""
+    player = snapshot.get("player") or {}
+    profile = player.get("profile") or {}
+    tech = snapshot.get("technology") or {}
+    researched = set((tech.get("researched") or {}).keys())
+    branches = tech.get("branches") or {}
+    visible_opts = {
+        tid for b in branches.values() if isinstance(b, dict)
+        for tid in (b.get("alternative_ids") or [])
+    }
+
+    if profile.get("is_machine"):
+        chain = [
+            ("tech_assembly_pattern", "Assembly Patterns (Engineering T2 — +15% build/assembly scaling)"),
+            ("tech_robot_assembly_complex", "Robot Assembly Complex (Engineering T4 — upgraded replicators)"),
+        ]
+        role_note = "Machine empires grow primarily via Machine Assembly Plants (Replicators) on every colony."
+    elif profile.get("is_hive"):
+        chain = [
+            ("tech_genome_mapping", "Genome Mapping (Society T1 — +10% Pop Growth Speed)"),
+            ("tech_cloning", "Cloning (Society T2 — unlocks Clone Vats for +3 organic assembly)"),
+            ("tech_gene_tailoring", "Gene Tailoring (Society T3 — add Rapid Breeders / Budding traits)"),
+            ("tech_vitality_boosters", "Vitality Boosters (Society T2 — +lifespan & organic durability)"),
+        ]
+        role_note = "Hive Minds combine Spawning Pools on every colony with Clone Vats and Society growth techs."
+    else:
+        chain = [
+            ("tech_robotic_workers", "Robotic Workers (Engineering T1 — unlocks Robot Assembly Plants: #1 early parallel pop multiplier!)"),
+            ("tech_genome_mapping", "Genome Mapping (Society T1 — +10% Pop Growth Speed)"),
+            ("tech_frontier_health", "Frontier Health (Society T1 — unlocks Gene Clinics for harsh/mature worlds)"),
+            ("tech_cloning", "Cloning (Society T2 — unlocks Clone Vats for +3 organic Pop Assembly)"),
+            ("tech_droid_workers", "Droids (Engineering T2 — Robots can work Specialist jobs)"),
+            ("tech_frontier_hospital", "Frontier Hospital (Society T2 — Cyto-Revitalization Centers)"),
+            ("tech_gene_tailoring", "Gene Tailoring (Society T3 — gene-mod Rapid Breeders / climate preference)"),
+        ]
+        role_note = "Individualists grow fastest by running parallel Robot Assembly + Organic Growth while keeping Free Housing high for Logistic Growth."
+
+    done = [desc.split(" (")[0] for tid, desc in chain if tid in researched]
+    on_cards = [desc for tid, desc in chain if tid in visible_opts and tid not in researched]
+    next_up = [desc for tid, desc in chain if tid not in researched and tid not in visible_opts]
+
+    bullets: list[tuple[str, str]] = [("Core principle", role_note)]
+    if done:
+        bullets.append(("Already researched", ", ".join(done) + "."))
+    if on_cards:
+        bullets.append(("Pick on your cards NOW", " · ".join(on_cards[:2])))
+    if next_up:
+        bullets.append(("Next priority targets", " → ".join(next_up[:3])))
+    bullets.append(("Colony buildings", "Use **Luxury Residences** (0 pops, boosts Logistic Growth housing) on young/workforce-starved worlds; add **Gene Clinics** on <75% Habitability or mature Assembly worlds."))
+    bullets.append(("Wiki source", "https://stellaris.paradoxwikis.com/Population"))
+    return format_card(
+        "Best Technologies for Population Growth",
+        bullets,
+        "Ask 'luxury residence or gene clinic on <Colony>' for a colony-specific building verdict.",
+    )
+
+
+def _clinic_vs_residence_answer(snapshot: dict, planet: dict | None = None) -> str:
+    """Compare Luxury Residences vs Gene Clinics (Medical Centers) for a specific colony or the whole empire."""
+    planets = [p for p in (snapshot.get("planets") or []) if isinstance(p, dict) and p.get("name")]
+    if planet:
+        purpose = (planet.get("recommendation") or {}).get("purpose") or {}
+        gt = purpose.get("growth_tip") or {}
+        hab = purpose.get("habitability") or {}
+        pops_str = _fmt_metric(planet.get("pops"), "g")
+        housing_str = _fmt_metric(planet.get("free_housing"), "+.1f")
+        amen_str = _fmt_metric(planet.get("free_amenities"), "+.1f")
+        bullets = [
+            ("Colony stats", f"{planet['name']}: {pops_str} pops, {housing_str} free housing, {amen_str} free amenities" + (f", {hab['note']}" if hab.get("note") else "") + "."),
+            ("Best pick here", f"**{gt.get('building') or 'Luxury Residences'}** — {gt.get('why') or 'Boosts Housing & Amenities with 0 pop cost.'}"),
+            ("Trade-off", gt.get("comparison") or "Luxury Residences cost 0 pops and immediately raise Logistic Growth capacity; Gene Clinics need 2 Medical Workers and shine on <75% Habitability or Assembly worlds."),
+        ]
+        return format_card(f"Luxury Residences vs Gene Clinics — {planet['name']}", bullets)
+
+    bullets = [
+        ("Luxury Residences (0 pops)", "Best on **young colonies (<15 pops)**, **workforce-starved colonies** (open jobs), or worlds with **<10 Free Housing** — raises Planetary Capacity (Logistic Pop Growth) +5 Amenities without pulling workers off Alloys/Tech."),
+        ("Gene Clinics / Medical Centers (2–4 pops)", "Best on **low/moderate Habitability worlds (<75%)** with ≥15 pops (adds +2.5–5% Habitability across the whole colony!) OR **mature worlds (≥20 pops) stacked with Robot Assembly / Clone Vats**."),
+        ("Rule of thumb", "On high-habitability (80%+) early colonies without Assembly, **Robot Assembly Plants** or **Luxury Residences** beat Gene Clinics (2 Medical Workers take ~40–60+ years to repay their pop cost)."),
+    ]
+    if planets:
+        picks = []
+        for p in planets[:4]:
+            gt = ((p.get("recommendation") or {}).get("purpose") or {}).get("growth_tip") or {}
+            if gt.get("building"):
+                picks.append(f"{p['name']} → **{gt['building']}**")
+        if picks:
+            bullets.append(("Your colonies right now", " · ".join(picks)))
+    return format_card("Luxury Residences vs Gene Clinics (Medical Centers)", bullets)
+
+
+def _smart_designation_answer(planet: dict, snapshot: dict) -> str:
+    """Explain the multi-factor Smart Colony Designation for a named colony."""
+    purpose = (planet.get("recommendation") or {}).get("purpose") or {}
+    hab = purpose.get("habitability") or {}
+    gt = purpose.get("growth_tip") or {}
+    reasons = purpose.get("reasons") or []
+    mods = [m.replace("_", " ").title() for m in (planet.get("modifiers") or [])]
+    bullets = [
+        ("Current → Recommended", f"{purpose.get('current') or planet.get('designation') or 'Colony'} → **{purpose.get('recommended') or 'Specialize colony'}**"),
+        ("Why this role", (" · ".join(reasons) if reasons else purpose.get("reason") or "Matches colony size and empire bottleneck.")),
+    ]
+    if mods:
+        bullets.append(("Planet modifiers", ", ".join(mods)))
+    if hab.get("note"):
+        bullets.append(("Species & Habitability", hab["note"]))
+    if gt.get("building"):
+        bullets.append(("Growth building", f"**{gt['building']}** — {gt['why']}"))
+    if purpose.get("trade_warning"):
+        bullets.append(("Trade caution", purpose["trade_warning"]))
+    bullets.append(("Wiki source", "https://stellaris.paradoxwikis.com/Designation"))
+    return format_card(
+        f"Smart Designation — {planet['name']}",
+        bullets,
+        f"Open Outliner → Planets → {planet['name']} → Surface (Z) to lock its manual Designation.",
+    )
+
+
+def _border_defense_answer(snapshot: dict) -> str:
+    """Answer war border chokepoint and First Wall defense build questions from save border data."""
+    bd = snapshot.get("border_defenses") or {}
+    chokes = bd.get("chokepoints") or []
+    sb_used = bd.get("starbase_used", (snapshot.get("player") or {}).get("starbase_used"))
+    sb_cap = bd.get("starbase_capacity", (snapshot.get("player") or {}).get("starbase_capacity"))
+    bullets: list[tuple[str, str]] = []
+
+    if chokes:
+        lines = []
+        for c in chokes[:3]:
+            enemies = ", ".join(e["name"] for e in (c.get("enemies") or [])) or "hostile border"
+            tag = "ACTIVE WAR" if c.get("threat") == "war_front" else "Hostile border"
+            col_txt = f" · Colony: **{c['fortress_colony']}** (Fortress World!)" if c.get("fortress_colony") else ""
+            lines.append(f"**{c['system']}** ({tag} vs {enemies}; currently {c.get('starbase_level')}{col_txt})")
+        bullets.append(("Priority First-Wall Chokepoints", " | ".join(lines)))
+    else:
+        bullets.append(("Border scan", bd.get("summary") or "No active war or hostile-border chokepoint was readable from this save — inspect single-hyperlane entries bordering rivals on the Galaxy Map."))
+
+    cap_note = f" (Saved Starbases: {sb_used}/{sb_cap} — stay within cap to avoid +25% Energy upkeep penalty!)" if sb_cap else ""
+    bullets.extend([
+        ("1. Bastion Starbase", f"Upgrade frontline chokepoints to **Starhold / Star Fortress / Citadel** with **Hangar Bays + Missile Batteries**, **Target Uplink Computer** (+50% range), and **Communications Jammer** (-20% enemy speed & disengage).{cap_note}"),
+        ("2. Defense Platforms", "Add **Hangar / Missile / Ion Cannon** Defense Platforms up to Bastion cap — but keep at least 60–70% of Alloys in **mobile fleets**, since platforms cannot relocate."),
+        ("3. Fortress Worlds & Armies", "If a chokepoint system has a colony, build **Strongholds / Fortresses** (adds **FTL Inhibitor** blocking enemy advance, spawns **Defense Armies** automatically, AND adds Naval Cap!) + **Planetary Shield Generator** (-50% bombardment). Stage **Assault Armies** behind the front to capture enemy worlds."),
+        ("4. Fleet Staging & Energy", "Park defensive fleets at a **Crew Quarters** starbase 1–2 jumps behind the wall to cut wartime Energy upkeep and reinforce immediately when the Bastion engages."),
+        ("Wiki source", "https://stellaris.paradoxwikis.com/Starbase"),
+    ])
+    return format_card(
+        "War Border Chokepoints & First Wall Defense",
+        bullets,
+        "Open the Fleet tab to review the full Border Chokepoints & First Wall panel.",
+    )
+
+
 def _tradition_perk_answer(context: QuestionContext, snapshot: dict) -> str:
     focus = context.focus or "general"
     if focus == "ascension_paths":
@@ -1180,7 +1333,8 @@ def _tradition_perk_answer(context: QuestionContext, snapshot: dict) -> str:
     deficits = [r for r in ("energy", "minerals", "consumer_goods", "alloys")
                 if net_known.get(r, True) is not False and (_num(net.get(r)) or 0) < 0]
 
-    parts: list[str] = []
+    # Use the unified stage/profile/war-aware Traditions & Perks scorer.
+    rec_guide = recommend_traditions_and_perks(snapshot)
     yr_prefix = f"Year {year}" if year else "this save"
     if summary["tree_count"] > 0 or summary["perk_names"]:
         tr_list = ", ".join(
@@ -1188,80 +1342,40 @@ def _tradition_perk_answer(context: QuestionContext, snapshot: dict) -> str:
             for k, st in summary["trees"].items() if k in TRADITIONS
         ) or "none recorded"
         ap_list = ", ".join(summary["perk_names"]) if summary["perk_names"] else "none yet"
-        parts.append(f"Saved progress ({yr_prefix}): {summary['tree_count']}/7 Tradition trees ({tr_list}); Ascension Perks: {ap_list}.")
+        saved_summary = f"{summary['tree_count']}/7 Tradition trees ({tr_list}); Ascension Perks: {ap_list}."
     else:
-        parts.append(f"Saved progress ({yr_prefix}): no adopted Tradition trees or Ascension Perks recorded yet (0/7 Tradition slots used).")
+        saved_summary = "No adopted Tradition trees or Ascension Perks recorded yet (0/7 Tradition slots used)."
 
     if focus == "traditions_overview":
-        recs = []
-        if "discovery" not in summary["trees"] and (year is None or year < 2245):
-            recs.append(("Discovery", "+35% survey speed, +1 tech choice, +10% Research Speed finisher."))
-        if "prosperity" not in summary["trees"]:
-            recs.append(("Prosperity", "-10% build cost & upkeep, +5% all colony job output."))
-        if "statecraft" not in summary["trees"]:
-            recs.append(("Statecraft", "+25% Agenda speed, Councilor XP on agenda finish, -5% Empire Size."))
-        if "expansion" not in summary["trees"] and (year is None or year < 2240) and not is_nomad:
-            recs.append(("Expansion", "+1 starting Urban District, -15% system/colony Empire Size."))
-        if "supremacy" not in summary["trees"] and (year is not None and year >= 2245):
-            recs.append(("Supremacy", "+20% Naval Cap, +10% fire rate, War Doctrines."))
-        if low_stab:
-            stab_tree = "Synchronicity" if is_gestalt else "Harmony"
-            if stab_tree.lower() not in summary["trees"]:
-                recs.append((stab_tree, f"+3 Stability and -10% pop upkeep to help {low_stab[0]['name']}."))
-        bullets = [("Saved progress", parts[0].removeprefix(f"Saved progress ({yr_prefix}): "))]
-        if recs:
-            bullets.append(("Best next Tradition trees", "; ".join(f"{name} ({desc.rstrip('.')})" for name, desc in recs[:3]) + "."))
+        top_t = rec_guide["recommended_traditions"]
+        bullets = [("Saved progress", saved_summary)]
+        if top_t:
+            bullets.append(("Best next Tradition trees", "; ".join(f"**{t['name']}** [{t['tag']}] ({t['why'].rstrip('.')})" for t in top_t[:3]) + "."))
         else:
-            bullets.append(("Next trees", "You already hold the core economic/research trees — look to your Ascension Path, Supremacy (fleet power), or Harmony/Synchronicity (Planetary Ascension)."))
-        bullets.append(("Slot rule", "Reserve an open Tradition tree slot before adopting your 7th Tradition so you have room for your Ascension Path."))
+            bullets.append(("Next trees", "You already hold the core economic/research trees — look to your Ascension Path, Supremacy, or Harmony/Synchronicity."))
+        if rec_guide.get("slot_warning"):
+            bullets.append(("Slot rule", rec_guide["slot_warning"]))
         return format_card(
             f"Tradition Trees ({yr_prefix})",
             bullets,
             "Ask about any specific tree (e.g. 'benefit of Prosperity' or 'Discovery vs Prosperity') for full 4.6 effects.",
         )
 
-    # Early-game or general Ascension Perk recommendations tailored to the save.
-    early = focus == "early_game" or (year is not None and year < 2255) or len(summary["perk_names"]) <= 1
-    perk_recs: list[str] = []
-    if early:
-        if "technological_ascendancy" not in summary["perk_keys"]:
-            perk_recs.append("Technological Ascendancy (+50% rare tech draw + Research Focus policies)")
-        if "transcendent_learning" not in summary["perk_keys"]:
-            perk_recs.append("Transcendent Learning (+2 Scientist cap, +25% leader XP, -15% leader upkeep — great while surveying)")
-        if not is_megacorp and "imperial_prerogative" not in summary["perk_keys"]:
-            ip_why = (f"strong with {int(colonies)} colonies" if colonies is not None and colonies >= 4 else "scales well as you colonize")
-            perk_recs.append(f"Imperial Prerogative (-25% Empire Size from colonies, +2 Officials — {ip_why})")
-        if "one_vision" not in summary["perk_keys"] and (low_stab or len(perk_recs) < 3):
-            perk_recs.append("One Vision (+10% Unity + ethics/ideology attraction)")
-        if "executive_vigor" not in summary["perk_keys"] and deficits:
-            perk_recs.append("Executive Vigor (+100 Edict Fund to run resource Subsidies without draining Unity)")
-        stage_label = "Best early-game Ascension Perks"
-        empty_msg = "You already hold the top early-game perks — save your next slot for your Ascension Path or midgame scaling (Arcology Project, Master Builders, or Galactic Force Projection)."
+    top_p = rec_guide["recommended_perks"]
+    top_t = rec_guide["recommended_traditions"]
+    stage_label = "War / Crisis Priority Perks" if rec_guide.get("war_or_crisis") else (
+        "Best early-game Ascension Perks" if (focus == "early_game" or (year is not None and year < 2255) or len(summary["perk_names"]) <= 1)
+        else "Strong Ascension Perks for your current stage"
+    )
+    bullets = [("Saved progress", saved_summary)]
+    if top_p:
+        bullets.append((stage_label, "; ".join(f"**{p['name']}** [{p['tag']}] ({p['why'].rstrip('.')})" for p in top_p[:4]) + "."))
     else:
-        if "arcology_project" not in summary["perk_keys"] and not is_gestalt and not is_nomad:
-            perk_recs.append("Arcology Project (Ecumenopolis Alloy/Unity hubs)")
-        if "galactic_force_projection" not in summary["perk_keys"]:
-            perk_recs.append("Galactic Force Projection (+150 Naval Cap, +2 Power Projection Influence)")
-        if "defender_of_the_galaxy" not in summary["perk_keys"]:
-            perk_recs.append("Defender of the Galaxy (+50% Endgame Crisis damage)")
-        if not is_megacorp and "imperial_prerogative" not in summary["perk_keys"] and size and size > 150:
-            perk_recs.append("Imperial Prerogative (-25% Empire Size from colonies)")
-        if "technological_ascendancy" not in summary["perk_keys"] and len(perk_recs) < 3:
-            perk_recs.append("Technological Ascendancy (+50% rare tech draw + Research Focus policies)")
-        if has_dlc(snapshot, "willpower") is True and "force_of_will" not in summary["perk_keys"]:
-            perk_recs.append("Force of Will (4.6 Willpower ideological ambition path)")
-        stage_label = "Strong Ascension Perks for your current stage"
-        empty_msg = "You already hold the core mid/late-game perks — consider Galactic Wonders, Master Builders, Colossus Project, or your Ascension Path if not yet taken."
-
-    bullets = [("Saved progress", parts[0].removeprefix(f"Saved progress ({yr_prefix}): "))]
-    if perk_recs:
-        bullets.append((stage_label, "; ".join(perk_recs[:4]) + "."))
-    else:
-        bullets.append((stage_label, empty_msg))
-    if summary["tree_count"] < 2:
-        trad_lead = ("Prosperity (lower upkeep & +5% all job output)" if deficits else "Discovery (survey & research) or Prosperity (economy)")
-        bullets.append(("Tradition pick", f"Consider {trad_lead}."))
-    bullets.append(("Slot rule", "Always reserve an open Tradition tree slot before adopting your 7th Tradition so you have room for your chosen Ascension Path."))
+        bullets.append((stage_label, "You already hold the core perks for this stage — consider Galactic Wonders, Master Builders, or your Ascension Path."))
+    if top_t:
+        bullets.append(("Top Tradition picks", "; ".join(f"**{t['name']}** ({t['why'].rstrip('.')})" for t in top_t[:2]) + "."))
+    if rec_guide.get("slot_warning"):
+        bullets.append(("Slot rule", rec_guide["slot_warning"]))
     return format_card(
         f"Ascension Perks & Traditions ({yr_prefix})",
         bullets,
@@ -1347,6 +1461,8 @@ def answer_question(question: str, snapshot: dict, advice: dict | None = None) -
     if context.topic == "edicts":
         return edicts_answer(snapshot)
     if context.topic == "exploration":
+        if context.focus == "relic_opportunities":
+            return answer_relic_opportunities(snapshot, context.text)
         return exploration_answer(context.focus, snapshot)
     if context.topic == "diplomacy_gc":
         return diplomacy_gc_answer(context.focus or "relations", snapshot)
@@ -1387,6 +1503,10 @@ def answer_question(question: str, snapshot: dict, advice: dict | None = None) -
     if context.topic == "policy":
         return _policy_answer(context, snapshot)
     if context.topic == "population":
+        if context.focus == "clinic_vs_residence":
+            return _clinic_vs_residence_answer(snapshot, context.planet)
+        if context.focus == "pop_tech":
+            return _pop_growth_tech_answer(snapshot)
         if context.focus in ("resettlement", "pop_assembly", "pop_not_growing"):
             return population_detail_answer(context.focus, snapshot, context.planet)
         return _population_answer(context, snapshot)
@@ -1394,6 +1514,8 @@ def answer_question(question: str, snapshot: dict, advice: dict | None = None) -
         return _revolt_answer(context.planet, snapshot)
     if context.topic == "planet" and context.planet and context.focus == "crime":
         return colony_topic_answer("crime", snapshot, context.planet)
+    if context.topic == "planet" and context.planet and context.focus == "specialization":
+        return _smart_designation_answer(context.planet, snapshot)
     if context.topic == "planet" and context.planet:
         return planet_answer(context.planet["name"], snapshot)
     if context.topic == "planet":
@@ -1401,6 +1523,8 @@ def answer_question(question: str, snapshot: dict, advice: dict | None = None) -
     if context.topic == "technology":
         return tech_answer(snapshot, context)
     if context.topic == "ships":
+        if context.focus == "border_defense":
+            return _border_defense_answer(snapshot)
         return ship_answer(snapshot, context)
     if context.topic == "economy" and context.planet:
         return _planet_economy_answer(context.planet, snapshot)
@@ -1409,6 +1533,8 @@ def answer_question(question: str, snapshot: dict, advice: dict | None = None) -
     if context.topic in ("threat", "contact"):
         return threat_answer(snapshot)
     if context.topic == "war":
+        if context.focus == "border_defense":
+            return _border_defense_answer(snapshot)
         if context.focus in ("ground_combat", "claims_wargoals", "war_exhaustion", "avoid_war", "war_tactics"):
             return war_detail_answer(context.focus, snapshot)
         return ("Check visible fleet strength, allies, war goals, border position, reinforcements "

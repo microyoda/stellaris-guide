@@ -111,6 +111,8 @@ def public_history_snapshot(snapshot: dict) -> dict:
     visible = public_snapshot(snapshot)
     visible.pop("campaign", None)
     visible.pop("ideology_guide", None)
+    visible.pop("border_defenses", None)
+    visible.pop("discoveries", None)
     technology = visible.get("technology")
     if isinstance(technology, dict):
         visible["technology"] = {key: value for key, value in technology.items()

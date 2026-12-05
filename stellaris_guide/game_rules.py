@@ -286,6 +286,7 @@ UNIQUE_BUILDING_FAMILIES = {
     "building_simulation_site": {"building_simulation_site", "building_simulation_complex", "building_simulation_center"},
     "building_sensorium_1": {"building_sensorium_1", "building_sensorium_2", "building_sensorium_3"},
     "building_robot_assembly_plant": {"building_robot_assembly_plant", "building_robot_assembly_complex"},
+    "building_clinic": {"building_clinic", "building_hospital"},
     "building_spawning_pool": {"building_spawning_pool", "building_offspring_nest"},
     "building_foundry_1": {"building_foundry_1", "building_foundry_2", "building_foundry_3"},
     "building_factory_1": {"building_factory_1", "building_factory_2", "building_factory_3"},

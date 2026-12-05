@@ -16,7 +16,10 @@
 
     if (tab) tab.hidden = !enabled;
     if (!enabled) {
-      if (badge) badge.textContent = '';
+      if (badge) {
+        badge.textContent = '';
+        badge.hidden = true;
+      }
       if (root) root.innerHTML = '';
       if (typeof document !== 'undefined' && document.body?.dataset?.view === 'ideology' && typeof window !== 'undefined' && typeof window.StellarisSetView === 'function') {
         window.StellarisSetView('main');
@@ -75,7 +78,9 @@
     const isNomad = Boolean(guide.is_nomad);
 
     if (badge) {
-      badge.textContent = founded ? (strength != null ? String(Math.round(strength)) : 'ON') : 'NEW';
+      const showStrength = founded && strength != null;
+      badge.textContent = showStrength ? String(Math.round(strength)) : '';
+      badge.hidden = !showStrength;
     }
     if (!root) return;
 

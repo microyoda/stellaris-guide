@@ -551,6 +551,33 @@ function renderFleet(snapshot, config = {}) {
   const finderPolicy = policyDetails.slice(0, 3).map(item =>
     `${item.policy_label}: ${item.selected_label}`).join(' · ');
 
+  const borderDef = snapshot.border_defenses || null;
+  const chokepoints = Array.isArray(borderDef?.chokepoints) ? borderDef.chokepoints : [];
+  const borderDefenseHtml = borderDef && (chokepoints.length || borderDef.at_war) ? `
+    <article class="panel border-defense-panel ${borderDef.at_war ? 'at-war' : ''}">
+      <div class="fleet-section-title">
+        <div>
+          <span class="eyebrow ${borderDef.at_war ? 'coral' : ''}">${borderDef.at_war ? 'ACTIVE WAR · FIRST WALL' : 'BORDER CHOKEPOINTS · FIRST WALL'}</span>
+          <h2>Protect your borders</h2>
+        </div>
+        <div class="goal-heading-actions">
+          <small>${esc(borderDef.summary || '')}${borderDef.starbase_capacity ? ` · Starbases ${fleetNumber(borderDef.starbase_used)}/${fleetNumber(borderDef.starbase_capacity)}` : ''}</small>
+          <button type="button" class="goal-graph-btn" data-codex-jump="starbase">Graph ↗</button>
+        </div>
+      </div>
+      ${chokepoints.length ? `<div class="chokepoint-grid">${chokepoints.slice(0, 4).map(cp => {
+        const enemies = (cp.enemies || []).map(e => `${e.name}${e.status === 'at_war' ? ' (AT WAR)' : ''}`).join(', ');
+        return `<div class="chokepoint-card ${cp.threat === 'war_front' ? 'war-front' : ''}">
+          <div class="chokepoint-head">
+            <strong>${esc(cp.system)}</strong>
+            <span class="mini-pill ${cp.threat === 'war_front' ? 'urgent' : ''}">${cp.threat === 'war_front' ? 'War Frontline' : 'Hostile Border'}</span>
+          </div>
+          <small>${esc(cp.starbase_level || 'Outpost')} · Borders: ${esc(enemies || 'hostile neighbor')}${cp.fortress_colony ? ` · Fortress World: ${esc(cp.fortress_colony)}` : ''}</small>
+          <ul>${(cp.actions || []).map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+        </div>`;
+      }).join('')}</div>` : '<p class="detail-note">Active war detected — inspect single-hyperlane border systems on the Galaxy Map and upgrade frontline Starbases to Hangar/Missile Bastions with Crew Quarters staging behind them.</p>'}
+    </article>` : '';
+
   root.innerHTML = `
     <div class="fleet-context"><span class="eyebrow">SELECTED AUTOSAVE · ${esc(snapshot.date || 'date unknown')}</span><span>${esc(snapshot.version || 'Version unknown')}${snapshot.campaign?.mods?.length ? ` · ${snapshot.campaign.mods.length} save-listed mods` : ''}</span></div>
     <section class="panel fleet-finder" aria-label="Fleet Design Finder">
@@ -575,6 +602,7 @@ function renderFleet(snapshot, config = {}) {
     </div>
     <article class="panel fleet-cap-entry"><label for="fleet-cap-limit">Naval limit shown in Stellaris <small>(optional; saved on this PC for this campaign)</small></label><div><input id="fleet-cap-limit" type="number" min="1" max="100000" step="1" inputmode="numeric" value="${manualLimit || ''}" placeholder="For example, 140"><button type="button" data-save-limit>Use limit</button><button type="button" data-clear-limit ${manualLimit ? '' : 'hidden'}>Clear</button></div><small>The save provides used capacity, but not a reliable maximum. Enter the top-bar limit to check over-capacity builds.</small></article>
     <article class="panel fleet-verdict"><div><span class="eyebrow">NEXT FLEET MOVE</span><h2>${esc(verdict.title)}</h2><p>${esc(verdict.detail)}</p></div><ol>${verdict.steps.map(step => `<li>${esc(step)}</li>`).join('')}</ol></article>
+    ${borderDefenseHtml}
     <div class="fleet-section-title"><div><span class="eyebrow">YOUR FLEETS</span><h2>Saved military fleets</h2></div><small>${fleets.length} fleets · ${esc(data.usage_status === 'matches_saved_total' ? 'class sizes reconcile with saved naval use' : 'some size details unavailable')}</small></div>
     <div class="fleet-cards">${fleets.length ? fleets.map(fleet => {
       const fraction = Number.isFinite(fleet.size) && fleet.planned_size > 0 ? fleet.size / fleet.planned_size : null;

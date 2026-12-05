@@ -276,6 +276,19 @@
       "required_dlc": [],
       "menu_id": "planet_buildings"
     },
+    "building_clinic": {
+      "kind": "building",
+      "name": "Gene Clinics",
+      "verb": "Build",
+      "solves": ["pop_growth", "amenities", "habitability"],
+      "empire_types": ["individualist"],
+      "cost": {"minerals": 400},
+      "upkeep": {"energy": 2},
+      "jobs": ["healthcare"],
+      "requires_tech": ["tech_frontier_health"],
+      "required_dlc": [],
+      "menu_id": "planet_buildings"
+    },
     "building_spawning_pool": {
       "kind": "building",
       "name": "Spawning Pools",

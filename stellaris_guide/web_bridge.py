@@ -241,6 +241,8 @@ def public_history_snapshot(snapshot: dict, *, spoilers_active: bool = False) ->
     visible = public_snapshot(snapshot, spoilers_active=spoilers_active)
     visible.pop("campaign", None)
     visible.pop("ideology_guide", None)
+    visible.pop("border_defenses", None)
+    visible.pop("discoveries", None)
     technology = visible.get("technology")
     if isinstance(technology, dict):
         visible["technology"] = {k: v for k, v in technology.items()
@@ -349,9 +351,37 @@ def _demo_presets() -> dict[str, dict]:
                         "ascension_perks": ["ap_technological_ascendancy"],
                         "is_hive": False, "is_machine": False, "is_gestalt": False,
                         "is_megacorp": False, "is_nomad": False, "is_wilderness": False,
+                        "species_class": "HUM",
+                        "species_traits": ["trait_pc_continental_preference", "trait_adaptive", "trait_nomadic"],
+                        "climate_pref": "wet", "ideal_class": "pc_continental",
                         "shipset_kind": "mechanical", "uses_consumer_goods": True,
                         "uses_food": True, "ideology_active": None,
                     },
+                },
+                "border_defenses": {
+                    "status": "ready", "at_war": False, "owned_systems": 18,
+                    "starbase_used": 6, "starbase_capacity": 7,
+                    "summary": "1 hostile-neighbor border chokepoint identified across 18 owned systems.",
+                    "chokepoints": [
+                        {
+                            "system_id": 42, "system": "Barnard's Star", "threat": "hostile_border",
+                            "enemies": [{"name": "Commonwealth of Man", "status": "hostile"}],
+                            "starbase_level": "Starport", "starbase_tier": 1, "defense_modules": 1,
+                            "fortress_colony": None,
+                            "actions": [
+                                "Upgrade Starport → Starhold/Star Fortress Bastion (Hangar Bays + Missile Batteries).",
+                                "Maintain Defense Platforms (Hangar/Missile) without starving mobile fleet Alloys.",
+                                "Stage your mobile combat fleet at a Crew Quarters starbase 1–2 jumps behind this chokepoint to cut upkeep and reinforce on contact.",
+                            ],
+                        },
+                    ],
+                },
+                "discoveries": {
+                    "owned_relics": [],
+                    "active_sites": [
+                        {"id": 1, "type": "site_kleptomaniac_rats", "name": "Kleptomaniac Rats", "stage": 3, "completed": False, "location": "Sirius"},
+                    ],
+                    "completed_sites": 1,
                 },
                 "contacts": [
                     {"id": 2, "name": "Commonwealth of Man", "kind": "default", "personality": "hegemonic_imperialists", "military": 4100,
@@ -400,6 +430,7 @@ def _demo_presets() -> dict[str, dict]:
                     {
                         "id": 3, "planet_id": 31, "name": "Sirius Prime", "system": "Sirius", "class": "Ocean", "class_key": "pc_ocean",
                         "size": 17, "size_known": True, "designation": "Colony", "designation_key": "col_colony",
+                        "modifiers": ["mineral_rich"], "deposits": {"minerals": 4, "energy": 1, "food": 1, "rare": 0},
                         "stability": 69.0, "crime": 4.0, "pops": 16.0, "free_housing": 5.0, "free_amenities": 22.0,
                         "jobs": [{"type": "miner", "filled": 4.0, "capacity": 8.0, "limit": 8.0, "disabled": False},
                                  {"type": "entertainer", "filled": 3.0, "capacity": 3.0, "limit": 3.0, "disabled": False}],

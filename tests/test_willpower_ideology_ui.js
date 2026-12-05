@@ -37,8 +37,29 @@ assert.equal(tab.hidden, true);
 assert.equal(root.innerHTML, '');
 assert.equal(redirectedTo, 'main');
 
-// 2. Enabled (Willpower DLC on) shows tab, badge, opposing-ethic lockout, Nomad mode, and XSS escaping.
+// 2. Enabled (Willpower DLC on) — unfounded ideology keeps badge hidden (no "NEW" label).
 const catalog = JSON.parse(fs.readFileSync('stellaris_guide/willpower_ideology.json', 'utf8'));
+context.renderIdeology({
+  campaign: {id: 'demo460unfounded'},
+  ideology_guide: {
+    enabled: true,
+    detected_ethic: 'egalitarian',
+    founded: false,
+    strength: null,
+    strength_share: null,
+    momentum: null,
+    unlocked_hall_slots: 0,
+    tech_states: {},
+    reach_drivers: [],
+    next_action: {title: 'Found Ideology', detail: 'Advocate faction'},
+    catalog,
+  },
+});
+assert.equal(tab.hidden, false);
+assert.equal(badge.textContent, '');
+assert.equal(badge.hidden, true);
+
+// 2b. Founded ideology shows numeric strength badge, opposing-ethic lockout, Nomad mode, and XSS escaping.
 context.renderIdeology({
   campaign: {id: 'demo460wil000003'},
   ideology_guide: {

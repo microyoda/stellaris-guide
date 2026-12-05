@@ -23,6 +23,8 @@ const PYTHON_FILES = [
   'willpower_ideology.json',
   'wiki_knowledge.py',
   'wiki_knowledge_graph.json',
+  'relic_guide.py',
+  'relic_guide.json',
   'tech_graph.json',
   'web_bridge.py',
 ];

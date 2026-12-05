@@ -55,11 +55,11 @@ const viewCopy = {
 };
 const quickQuestions = {
   main: ["What's my economy looking like?", 'Am I on track for this year?', 'Who should I be worried about?', 'Should I attack the fallen empire?'],
-  planets: ['Which colony needs attention first?', 'What should I build on my colonies?', 'Do I have an amenities problem?', 'Why is planetary automation idle?'],
+  planets: ['Which colony needs attention first?', 'Luxury residence or gene clinic?', 'Best tech for pop growth?', 'Do I have an amenities problem?'],
   ideology: ['How do Ideologies and Galactic Halls work?', 'How do I unlock Absolute Ethics?', 'What drives Ideological Reach and Momentum?', 'How does Force of Will work?'],
-  empires: ['Who should I be worried about?', 'Why is my vassal loyalty dropping?', 'How does my fleet compare?'],
-  tech: ['What technology should I choose next?', 'Which branch needs attention?', 'How can I increase research output?', 'What are the Dangerous Technology risks?'],
-  ships: ['What armor or shield configuration should I build on my ships?', 'How to increase naval capacity?', 'How to increase starbase capacity?', 'What ships should I build now?'],
+  empires: ['Who should I be worried about?', 'Which excavations give good relics?', 'Why is my vassal loyalty dropping?', 'How does my fleet compare?'],
+  tech: ['What technology should I choose next?', 'Best tech for pop growth?', 'What Traditions and Perks should I pick?', 'Which branch needs attention?'],
+  ships: ['Where should I build border defenses?', 'What armor or shield configuration should I build on my ships?', 'How to increase naval capacity?', 'What ships should I build now?'],
   codex: ['What is xenophobia?', 'What is the Shroud?', 'What are Holdings?', 'What is the L-Cluster?']
 };
 
@@ -260,7 +260,8 @@ function formatRuleMeta(item) {
 }
 
 function renderMain(snapshot, advice) {
-  setText('plan-window', advice?.window || 'Next 5–10 years');
+  const ecoMode = advice?.economy_mode?.label;
+  setText('plan-window', ecoMode ? `${advice?.window || 'Next 5–10 years'} · ${ecoMode}` : (advice?.window || 'Next 5–10 years'));
   const {goals, pin, matchedPin, dormant} = goalDisplay(snapshot, advice);
   const risk = criticalResources(snapshot);
   $('critical-risk').hidden = !risk.length;
@@ -275,9 +276,10 @@ function renderMain(snapshot, advice) {
     const pbKey = `pb:${goal.key}`;
     const actKey = `act:${goal.key}`;
     const moreKey = `more:${goal.key}`;
+    const graphPill = goal.codex_concept ? `<button type="button" class="goal-graph-btn" data-codex-jump="${esc(goal.codex_concept)}" title="Explore this mechanic in the Codex Graph">Graph ↗</button>` : '';
     return `<div class="goal ${index === 0 ? 'lead-goal' : 'support-goal'}"><span class="number">${index + 1}</span><div class="goal-body">
       ${index === 0 ? `<span class="eyebrow">${pin && pin.key === goal.key ? 'PINNED CAMPAIGN FOCUS' : 'SUGGESTED FOCUS'}</span>` : ''}
-      <div class="goal-heading"><strong>${esc(goal.title)}</strong>${campaignPinId(snapshot) ? `<button type="button" class="goal-pin" data-pin-goal="${esc(goal.key)}" aria-pressed="${Boolean(pin && pin.key === goal.key)}">${pin && pin.key === goal.key ? 'Pinned' : 'Pin goal'}</button>` : ''}</div><p>${esc(goal.detail)}</p><small class="goal-priority">${esc(goal.rank_reason || '')}</small>
+      <div class="goal-heading"><strong>${esc(goal.title)}</strong><div class="goal-heading-actions">${graphPill}${campaignPinId(snapshot) ? `<button type="button" class="goal-pin" data-pin-goal="${esc(goal.key)}" aria-pressed="${Boolean(pin && pin.key === goal.key)}">${pin && pin.key === goal.key ? 'Pinned' : 'Pin goal'}</button>` : ''}</div></div><p>${esc(goal.detail)}</p><small class="goal-priority">${esc(goal.rank_reason || '')}</small>
       ${goal.playbook ? `<details class="goal-playbook" data-detail-key="${esc(pbKey)}" ${expandedDetails.has(pbKey) ? 'open' : ''}><summary>Strategy playbook · ${esc(goal.playbook.match === 'matched' ? 'Conditions match' : 'Check missing facts')} · Rules: ${esc(goal.playbook.rules_status)} · Strategy: ${esc(goal.playbook.strategy_status)}</summary><p>${esc(goal.playbook.rules_status === 'needs recheck' ? 'This playbook was checked for a different game version or checksum. Verify it against your current game before using it.' : goal.playbook.match === 'investigate' ? 'The save lacks a fact needed to confirm this playbook. Check the situation in game first.' : goal.playbook.title)}</p>${goal.playbook.rules_status === 'conditional' ? '<p>Rule details may vary with your game or mods. Confirm in game.</p>' : ''}${goal.playbook.strategy_status === 'untested' ? '<p>This strategy has not yet been validated as an effective build.</p>' : ''}${formatRuleMeta(goal.playbook)}<p>Trade-off: ${esc(goal.playbook.trade_off)}</p><p>Change course if: ${esc(goal.playbook.change_course_if)}</p><small>Checked against ${esc(goal.playbook.validated_release)} · ${esc(goal.playbook.id)} rev ${esc(goal.playbook.revision)}</small><small>Sources: ${(goal.playbook.sources || []).map(source => `${esc(source.kind)} (${esc(source.ref)})`).join('; ')}</small></details>` : ''}
       <div class="goal-progress"><span>Progress ${esc(progress.label || 'check next autosave')}</span><b>${percent}%</b></div>
       <div class="goal-progress-track"><i style="width:${percent}%"></i></div>
@@ -729,7 +731,19 @@ function renderPlanets(snapshot) {
   const crimeDisplay = planet.crime == null ? '—' : `${number(planet.crime)}%`;
   const crimeTone = planet.crime != null && planet.crime >= 30 ? 'negative' : '';
   const crimeSub = planet.crime == null ? 'Unknown' : (planet.crime >= 30 ? 'Event risk' : 'Safe');
-  const purposeHtml = purpose ? `<div class="purpose-divider"><div><strong class="purpose-label">Colony purpose:</strong> ${esc(purpose.current)} → <strong class="${purpose.aligned ? 'positive' : 'warn'}">${esc(purpose.recommended)}</strong></div>${purpose.trade_warning ? `<div class="warn"><strong>4.5 Trade note:</strong> ${esc(purpose.trade_warning)}</div>` : ''}</div>` : '';
+  const whyChips = (purpose?.reasons || []).map(r => `<span class="why-chip">${esc(r)}</span>`).join('');
+  const habHtml = purpose?.habitability?.note ? `<div class="colony-smart-line"><strong>Habitability &amp; Species:</strong> ${esc(purpose.habitability.note)}</div>` : '';
+  const growthTip = purpose?.growth_tip;
+  const growthHtml = growthTip?.building
+    ? `<div class="colony-growth-box"><div><strong>Pop Growth Building: ${esc(growthTip.building)}</strong> <button type="button" class="goal-graph-btn" data-codex-jump="population">Graph ↗</button></div><p>${esc(growthTip.why || '')}</p><small>${esc(growthTip.comparison || '')}</small></div>`
+    : '';
+  const purposeHtml = purpose ? `<div class="purpose-divider">
+    <div class="purpose-head-row"><div><strong class="purpose-label">Smart Designation:</strong> ${esc(purpose.current)} → <strong class="${purpose.aligned ? 'positive' : 'warn'}">${esc(purpose.recommended)}</strong></div><button type="button" class="goal-graph-btn" data-codex-jump="designation">Graph ↗</button></div>
+    ${whyChips ? `<div class="why-chip-row">${whyChips}</div>` : ''}
+    ${habHtml}
+    ${purpose.trade_warning ? `<div class="warn"><strong>4.5 Trade note:</strong> ${esc(purpose.trade_warning)}</div>` : ''}
+    ${growthHtml}
+  </div>` : '';
   $('planet-detail').innerHTML = `<div class="detail-hero"><div><span class="eyebrow ${eyebrowTone}">COLONY ${esc(planet.id)} · ${esc(verdictLabel.toUpperCase())}</span><h2>${esc(planet.name)}</h2><p>${esc(planet.class)} · Size ${planet.size_known ? number(planet.size) : 'unknown'} · ${esc(planet.designation)}${planet.system ? ` · ${esc(planet.system)} system` : ''}${planet.ascension_tier ? ` · Ascension ${number(planet.ascension_tier)}` : ''}</p></div><div class="planet-orb">${planetArt}</div></div>` +
     `<div class="detail-stats colony-kpi-grid"><div><span>Stability</span><strong class="${stabTone}">${esc(stabDisplay)}</strong><small>${esc(stabSub)}</small></div><div><span>Workforce</span><strong class="${kpis.workforce_pct != null && kpis.workforce_pct < 80 ? 'warn' : 'positive'}">${esc(wfDisplay)}</strong><small>${esc(wfSub)}</small></div><div><span>Free housing</span><strong class="${housTone}">${esc(housDisplay)}</strong><small>${esc(housSub)}</small></div><div><span>Free amenities</span><strong class="${amenTone}">${esc(amenDisplay)}</strong><small>${esc(amenSub)}</small></div><div><span>${esc(crimeLabel)}</span><strong class="${crimeTone}">${esc(crimeDisplay)}</strong><small>${esc(crimeSub)}</small></div><div><span>Empire share</span><strong>${esc(kpis.share_label || `${number(planet.pops)} pops`)}</strong><small>${number(planet.pops)} pops</small></div></div>` +
     `<div class="recommendation verdict-${esc(verdict)}"><span class="eyebrow ${eyebrowTone}">${esc(verdictLabel.toUpperCase())}${rec.empire_need ? ` · ${esc(rec.empire_need)}` : ''}</span><h3>${esc(rec.action || rec.title || '')}</h3>${formatRuleMeta(rec)}<p>${esc(rec.reason || '')}</p>${rec.secondary ? `<p class="detail-note">${esc(rec.secondary)}</p>` : ''}${purposeHtml}</div>` +
@@ -744,7 +758,34 @@ function renderPlanets(snapshot) {
     </details>`);
 }
 
+function renderTraditionsPanel(advice) {
+  const panel = $('tech-traditions-panel');
+  if (!panel) return;
+  const tg = advice?.traditions_guide;
+  if (!tg) { panel.hidden = true; panel.innerHTML = ''; return; }
+  panel.hidden = false;
+  const adoptedTxt = (tg.adopted || []).length
+    ? tg.adopted.map(t => `${t.name} (${t.finished ? 'Done' : `${t.picks}/5`})`).join(', ')
+    : 'None adopted yet';
+  const tradCards = (tg.recommended_traditions || []).map(t =>
+    `<div class="trad-rec-card"><div class="trad-rec-head"><strong>${esc(t.name)}</strong><span class="mini-pill">${esc(t.tag)}</span></div><p>${esc(t.why)}</p></div>`
+  ).join('') || '<p class="detail-note">Core trees adopted — focus on your Ascension Path.</p>';
+  const perkCards = (tg.recommended_perks || []).map(p =>
+    `<div class="trad-rec-card"><div class="trad-rec-head"><strong>${esc(p.name)}</strong><span class="mini-pill">${esc(p.tag)}</span></div><p>${esc(p.why)}</p></div>`
+  ).join('') || '<p class="detail-note">Core stage perks adopted — save for Ascension or Megastructures.</p>';
+  panel.innerHTML = `<summary class="panel-head"><div><span class="eyebrow">TRADITIONS &amp; PERKS</span><h2>Tradition Trees (${number(tg.tree_count)}/7) &amp; Ascension Perks (${number(tg.perk_count)}/8)</h2></div><span class="health-preview">${tg.war_or_crisis ? 'War/Crisis priorities active · ' : ''}${esc((tg.recommended_traditions?.[0]?.name || 'Review picks'))} · Expand</span></summary>
+    <div class="traditions-body">
+      <div class="trad-status-line"><strong>Adopted:</strong> ${esc(adoptedTxt)} ${tg.perk_names?.length ? ` · <strong>Perks:</strong> ${esc(tg.perk_names.join(', '))}` : ''} <button type="button" class="goal-graph-btn" data-codex-jump="traditions">Graph ↗</button></div>
+      ${tg.slot_warning ? `<div class="trad-slot-warn">${esc(tg.slot_warning)}</div>` : ''}
+      <div class="trad-grid">
+        <div><h3>Recommended Next Traditions</h3><div class="trad-list">${tradCards}</div></div>
+        <div><h3>Recommended Ascension Perks</h3><div class="trad-list">${perkCards}</div></div>
+      </div>
+    </div>`;
+}
+
 function renderTech(snapshot) {
+  renderTraditionsPanel(state?.advice);
   if (typeof renderTechOverview === 'function') {
     renderTechOverview(snapshot);
     return;
@@ -813,6 +854,7 @@ function render(data, force = false) {
     if ($('planet-matrix-panel')) $('planet-matrix-panel').hidden = true;
     if ($('tech-strategy-strip')) $('tech-strategy-strip').hidden = true;
     if ($('tech-roadmap-panel')) $('tech-roadmap-panel').hidden = true;
+    if ($('tech-traditions-panel')) $('tech-traditions-panel').hidden = true;
     if (typeof renderIdeology === 'function') renderIdeology(null);
     else if ($('tab-ideology')) $('tab-ideology').hidden = true;
     if (typeof renderCodex === 'function') renderCodex(null);

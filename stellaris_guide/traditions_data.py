@@ -845,3 +845,165 @@ def summarize_save_traditions(snapshot: dict) -> dict:
         "perk_keys": perk_keys,
         "raw_traditions_present": bool(raw_tr),
     }
+
+
+_ASCENSION_TREE_KEYS = frozenset({"genetics", "cybernetics", "synthetics", "psionics"})
+
+
+def recommend_traditions_and_perks(snapshot: dict) -> dict:
+    """Rank next Tradition trees and Ascension Perks using stage, empire profile, and active War/Crisis threats."""
+    from .dlcs import has_dlc
+
+    summary = summarize_save_traditions(snapshot)
+    player = snapshot.get("player") or {}
+    profile = player.get("profile") or {}
+    net = player.get("net") or {}
+    net_known = player.get("net_known") or {}
+    planets = [p for p in (snapshot.get("planets") or []) if isinstance(p, dict)]
+    contacts = [c for c in (snapshot.get("contacts") or []) if isinstance(c, dict)]
+
+    try:
+        year = int(str(snapshot.get("date") or "").split(".")[0])
+    except (ValueError, TypeError):
+        year = 0
+
+    is_gestalt = bool(profile.get("is_gestalt"))
+    is_machine = bool(profile.get("is_machine"))
+    is_megacorp = bool(profile.get("is_megacorp"))
+    is_nomad = bool(profile.get("is_nomad"))
+    colonies = len(planets) or int(player.get("colonies") or 0)
+    emp_size = player.get("empire_size") or 0
+    low_stab = [p for p in planets if isinstance(p.get("stability"), (int, float)) and p["stability"] < 50]
+    low_hab = [
+        p for p in planets
+        if (((p.get("recommendation") or {}).get("purpose") or {}).get("habitability") or {}).get("band") == "low"
+    ]
+    deficits = [r for r in ("energy", "minerals", "consumer_goods", "alloys")
+                if net_known.get(r, True) is not False and isinstance(net.get(r), (int, float)) and net[r] < 0]
+
+    at_war = any(any(isinstance(w, dict) and w.get("against_player") for w in (c.get("wars") or [])) for c in contacts)
+    crisis_kinds = {"swarm", "extradimensional", "extradimensional_2", "extradimensional_3",
+                    "ai_empire", "synth_queen", "awakened_marauders", "gray_goo"}
+    crisis_active = any(str(c.get("kind") or "").lower() in crisis_kinds for c in contacts)
+    war_or_crisis = at_war or crisis_active
+    active_sites = len(((snapshot.get("discoveries") or {}).get("active_sites") or []))
+    willpower_on = has_dlc(snapshot, "willpower") is True
+    grand_archive_on = has_dlc(snapshot, "grand_archive") is True
+
+    owned_trees = set(summary["trees"].keys())
+    owned_perks = set(summary["perk_keys"])
+    has_ascension_tree = bool(owned_trees & _ASCENSION_TREE_KEYS)
+    slot_warning = (
+        "Always reserve an open Tradition tree slot — you have used 5+ of 7 slots without adopting an Ascension Path tree yet."
+        if summary["tree_count"] >= 5 and not has_ascension_tree
+        else "Always reserve an open Tradition tree slot before adopting your 7th Tradition so you have room for your Ascension Path."
+        if not has_ascension_tree and summary["tree_count"] < 7
+        else None
+    )
+
+    trad_by_key: dict[str, tuple[int, str, str, str]] = {}
+
+    def add_trad(key: str, score: int, tag: str, why: str) -> None:
+        if key in owned_trees or key not in TRADITIONS:
+            return
+        prev = trad_by_key.get(key)
+        if prev is None or score > prev[0]:
+            trad_by_key[key] = (score, key, tag, why)
+
+    if war_or_crisis:
+        add_trad("supremacy", 96, "War / Crisis", "+20% Naval Cap, +10% Ship Fire Rate, -10% ship upkeep & War Doctrines.")
+        add_trad("unyielding", 88, "Defense Wall", "+4 Starbase Cap, +33% Bastion/Platform hull & damage, -25% bombardment & war exhaustion.")
+    if year == 0 or year < 2245:
+        add_trad("discovery", 86 if not deficits else 72, "Early Tech", "+35% survey speed, +1 Research Alternative, and +10% Research Speed finisher.")
+        add_trad("prosperity", 90 if deficits else 84, "Infrastructure", "-10% building/district cost & upkeep and +5% all colony job output.")
+        if not is_nomad:
+            add_trad("expansion", 78, "Wide Growth", "+10% pop growth, +1 Urban District on new colonies, -15% system/colony Empire Size.")
+        add_trad("statecraft", 80, "Council Scaling", "+25% Council Agenda speed, Councilor XP on every agenda finish, -5% Empire Size.")
+    else:
+        add_trad("prosperity", 88, "Economy", "-10% cost & upkeep and +5% all colony job output across specialized worlds.")
+        add_trad("supremacy", 85, "Fleet Power", "+20% Naval Cap, +10% Ship Fire Rate, and War Doctrines for mid/late power projection.")
+        add_trad("statecraft", 78, "Council Scaling", "Rapidly levels Councilors and cuts Empire Size by -5%.")
+
+    stab_key = "synchronicity" if is_gestalt else "harmony"
+    if low_stab or emp_size > 150:
+        add_trad(stab_key, 82 if low_stab else 74, "Stability / Size",
+                 f"+3 Stability, -10% pop upkeep, -5% pop Empire Size & +25% Planetary Ascension ({len(low_stab)} colony/colonies below 50% Stability)."
+                 if low_stab else "-10% pop upkeep, -5% pop Empire Size & +25% Planetary Ascension effect.")
+    if low_hab:
+        add_trad("adaptability", 76, "Habitability", f"+10% Habitability & stronger colony designations (helps {len(low_hab)} harsh world(s)).")
+    if is_megacorp:
+        add_trad("mercantile", 89, "Trade Core", "Unlocks Consumer Benefits & Marketplace of Ideas Trade Policies and -10% Market fee.")
+    elif is_machine:
+        add_trad("versatility", 77, "Machine Assembly", "+10% Pop Assembly speed finisher, -10% assembler upkeep & Unity from Maintenance Drones.")
+    elif is_gestalt:
+        add_trad("logistics", 73, "Logistics", "Stabilizes Gestalt Trade income and trims ship/structure logistics upkeep.")
+    if grand_archive_on and active_sites >= 2:
+        add_trad("archivism", 75, "Dig Sites", f"+30% excavation speed & +15% Specimen output ({active_sites} active site(s) in your borders).")
+
+    trad_candidates = sorted(trad_by_key.values(), key=lambda item: (-item[0], item[1]))
+    top_trads = [
+        {"id": key, "name": TRADITIONS[key]["name"], "tag": tag, "why": why, "score": score}
+        for score, key, tag, why in trad_candidates[:4]
+    ]
+
+    perk_by_key: dict[str, tuple[int, str, str, str]] = {}
+
+    def add_perk(key: str, score: int, tag: str, why: str) -> None:
+        if key in owned_perks or key not in ASCENSION_PERKS:
+            return
+        prev = perk_by_key.get(key)
+        if prev is None or score > prev[0]:
+            perk_by_key[key] = (score, key, tag, why)
+
+    early = (year > 0 and year < 2255) or len(summary["perk_names"]) <= 1
+    if crisis_active or (year >= 2350):
+        add_perk("defender_of_the_galaxy", 96 if crisis_active else 82, "Crisis Counter", "+50% damage to Endgame Crises & +200 Galactic opinion.")
+    if war_or_crisis:
+        add_perk("galactic_force_projection", 90, "War Fleet", "+150 Naval Capacity, +20% Fleet Command Limit & +2 Power Projection Influence.")
+    if early:
+        add_perk("technological_ascendancy", 88, "Tech Rush", "+50% rare technology draw weight & unlocks Research Focus policies.")
+        if not is_megacorp and not is_nomad:
+            add_perk("imperial_prerogative", 84 if colonies >= 4 else 78, "Empire Size", f"-25% Empire Size from colonies & +2 Official cap ({colonies} colonies).")
+        one_vision_why = (
+            "+10% Monthly Unity & -10% Pop Amenities Usage."
+            if is_gestalt
+            else "+10% Monthly Unity, -10% Pop Amenities Usage & +50% Governing Ethics / Ideology attraction."
+        )
+        add_perk("one_vision", 82 if ((willpower_on and not is_gestalt) or low_stab) else 72,
+                 "Unity / Amenities" if is_gestalt else "Unity / Ethics", one_vision_why)
+        if deficits:
+            add_perk("executive_vigor", 80, "Deficit Relief", "+100 Edict Fund to run Capacity/Mining Subsidies without draining Unity.")
+        add_perk("transcendent_learning", 76, "Leaders", "+2 Scientist cap, +25% Leader XP & -15% Leader upkeep during early exploration.")
+    else:
+        if not is_gestalt and not is_nomad:
+            add_perk("arcology_project", 87, "Alloy Hub", "Unlocks Ecumenopolis worlds for unmatched Alloy & Consumer Goods scaling.")
+        add_perk("galactic_force_projection", 84, "Naval Cap", "+150 Naval Capacity & +20% Fleet Command Limit.")
+        add_perk("master_builders", 80, "Megastructures", "+50% Megastructure build speed & +1 simultaneous Megastructure build capacity.")
+        if willpower_on and not is_gestalt and not is_nomad and len(summary["perk_names"]) >= 2:
+            ig = snapshot.get("ideology_guide") or {}
+            add_perk("force_of_will", 85 if ig.get("founded") else 74, "4.6 Willpower", "Soft-power ideological ambition path — unlocks Willpower currency & conversion espionage (requires 3 prior perks + Ideology).")
+        if not is_megacorp and not is_nomad and emp_size > 150:
+            add_perk("imperial_prerogative", 78, "Empire Size", f"-25% Empire Size from colonies (Empire Size is {int(emp_size)}).")
+
+    perk_candidates = sorted(perk_by_key.values(), key=lambda item: (-item[0], item[1]))
+    top_perks = [
+        {"id": key, "name": ASCENSION_PERKS[key]["name"], "tag": tag, "why": why, "score": score}
+        for score, key, tag, why in perk_candidates[:4]
+    ]
+
+    adopted_list = [
+        {"id": k, "name": TRADITIONS[k]["name"], "picks": st["picks"], "finished": st["finished"]}
+        for k, st in summary["trees"].items() if k in TRADITIONS
+    ]
+
+    return {
+        "tree_count": summary["tree_count"],
+        "finished_count": summary["finished_count"],
+        "adopted": adopted_list,
+        "perk_names": summary["perk_names"],
+        "perk_count": len(summary["perk_names"]),
+        "war_or_crisis": war_or_crisis,
+        "slot_warning": slot_warning,
+        "recommended_traditions": top_trads,
+        "recommended_perks": top_perks,
+    }
