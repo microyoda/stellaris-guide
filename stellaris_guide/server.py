@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from PIL import Image, ImageOps, ImageStat
 
-from .advice import answer_question, make_advice
+from .advice import answer_question, chat_wiki_meta, make_advice
 from .chat_evidence import build_evidence_packet, validate_model_answer
 from .assets import DEFAULT_GAME, game_icon, render_flag
 from .capture import available as capture_available, capture as capture_window, list_windows
@@ -30,6 +30,7 @@ from .tech_paths import valid_ascension_ids, valid_playstyle_ids
 from .tech_route import route_for_target, route_targets, research_overview
 from .route_window import launch_edge_route, close_edge_route
 from .tray import start_tray
+from .wiki_knowledge import answer_wiki_concept, get_wiki_graph_payload
 
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
@@ -303,7 +304,7 @@ def record_feedback(body: dict, snapshot: dict | None) -> dict:
         "rating": rating,
         "reason": reason,
         "comment": str(body.get("comment", "")).strip()[:500],
-        "view": str(body.get("view", "main")) if body.get("view") in ("main", "planets", "empires", "tech", "ships") else "main",
+        "view": str(body.get("view", "main")) if body.get("view") in ("main", "planets", "ideology", "empires", "tech", "ships", "codex") else "main",
         "app_version": "1.6.4",
         "game_version": str((snapshot or {}).get("version", "Unknown"))[:40],
         "profile_tag": profile_tag,
@@ -703,6 +704,16 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.send_json(route_for_target(snapshot, game_dir, target))
             return
+        if path == "/api/wiki-graph":
+            origin = self.headers.get("Origin")
+            if origin and (urlsplit(origin).scheme != "http" or
+                           urlsplit(origin).netloc.lower() != self.headers.get("Host", "").lower()):
+                self.send_json({"error": "This origin is not allowed."}, 403)
+                return
+            with LOCK:
+                game_folder = CONFIG["game_folder"]
+            self.send_json(get_wiki_graph_payload(game_dir=game_folder))
+            return
         if path == "/api/state":
             with LOCK:
                 state = dict(STATE)
@@ -879,24 +890,43 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path == "/api/ask":
                 question = str(body.get("question", "")).strip()[:1000]
                 context = str(body.get("context", "main"))
-                if context not in ("main", "planets", "ideology", "empires", "tech", "ships"):
+                if context not in ("main", "planets", "ideology", "empires", "tech", "ships", "codex"):
                     context = "main"
                 if not question:
                     raise ValueError("Type a question first")
                 screenshot = validate_screenshot(body.get("image"))
                 with LOCK:
                     snapshot, advice = STATE.get("snapshot"), STATE.get("advice")
+                    game_folder = CONFIG["game_folder"]
                 if not snapshot:
+                    if not screenshot:
+                        wiki_hit = answer_wiki_concept(question, None, game_dir=game_folder)
+                        if wiki_hit:
+                            history = remember_question(question, False)
+                            self.send_json({
+                                "answer": wiki_hit["answer"],
+                                "source": "Stellaris Wiki Codex",
+                                "history": history,
+                                "image_analyzed": False,
+                                "wiki_concept": {
+                                    "id": wiki_hit["concept_id"],
+                                    "title": wiki_hit["title"],
+                                    "category": wiki_hit["category"],
+                                    "wiki_url": wiki_hit["wiki_url"],
+                                },
+                            })
+                            return
                     raise ValueError("No Stellaris save is ready yet")
                 snapshot = public_snapshot(snapshot)
                 history = remember_question(question, bool(screenshot))
+                wiki_concept = chat_wiki_meta(question, snapshot)
                 try:
                     answer, source = ai_answer(question, snapshot, advice or {}, context, screenshot)
-                    self.send_json({"answer": answer, "source": source, "history": history, "image_analyzed": bool(screenshot)})
+                    self.send_json({"answer": answer, "source": source, "history": history, "image_analyzed": bool(screenshot), "wiki_concept": wiki_concept})
                 except Exception as exc:
                     fallback = ("The screenshot was not analyzed. Choose a vision-capable model in Settings and try again."
                                 if screenshot else answer_question(question, snapshot, advice or {}))
-                    self.send_json({"answer": fallback, "source": "Built-in fallback", "warning": str(exc), "history": history, "image_analyzed": False})
+                    self.send_json({"answer": fallback, "source": "Built-in fallback", "warning": str(exc), "history": history, "image_analyzed": False, "wiki_concept": wiki_concept})
             elif self.path == "/api/quit":
                 self.send_json({"ok": True})
                 threading.Thread(target=self.server.shutdown, daemon=True).start()

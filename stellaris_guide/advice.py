@@ -32,6 +32,7 @@ from .guide_topics import (
 )
 from .question_context import QuestionContext, classify_question
 from .traditions_data import ASCENSION_PERKS, TRADITIONS, summarize_save_traditions
+from .wiki_knowledge import answer_wiki_concept, is_definitional_query, lookup_concept, strip_query_wrappers
 
 
 def signed(value: float) -> str:
@@ -1295,10 +1296,33 @@ def _benchmark_answer(snapshot: dict) -> str:
     )
 
 
+def chat_wiki_meta(question: str, snapshot: dict | None = None) -> dict | None:
+    """Return lightweight Wiki Knowledge Graph metadata when a chat question references a known concept."""
+    concept = lookup_concept(question, snapshot)
+    if not concept:
+        return None
+    return {
+        "id": concept["id"],
+        "title": concept["title"],
+        "category": concept["category"],
+        "wiki_url": concept["wiki_url"],
+    }
+
+
 def answer_question(question: str, snapshot: dict, advice: dict | None = None) -> str:
     context = classify_question(question, snapshot)
     if not context.text:
         return "Type a question about your campaign or a Stellaris mechanic."
+    if is_definitional_query(context.text) and (context.topic == "unknown" or (context.topic == "planet" and not context.focus)):
+        planet_name_norm = " ".join(str((context.planet or {}).get("name") or "").casefold().split())
+        cleaned_query = strip_query_wrappers(context.text, snapshot)
+        if not (context.planet and planet_name_norm and cleaned_query == planet_name_norm):
+            wiki_hit = answer_wiki_concept(context.text, snapshot)
+            if wiki_hit and (context.topic == "unknown" or wiki_hit["concept_id"] not in (
+                "planetary_management", "celestial_body", "colonization", "stability",
+                "amenities", "crime", "districts", "jobs", "designation",
+            )):
+                return wiki_hit["answer"]
     problem = _named_problem(context)
     if problem:
         return problem
@@ -1395,5 +1419,8 @@ def answer_question(question: str, snapshot: dict, advice: dict | None = None) -
         if goals:
             return "Your clearest next move is: " + goals[0]["title"] + ". " + goals[0]["detail"]
         return "This selected save has no verified next move yet. Check the Main page after the next autosave."
+    wiki_fallback = answer_wiki_concept(context.text, snapshot)
+    if wiki_fallback:
+        return wiki_fallback["answer"]
     return ("I do not have a reliable answer to that question yet. Ask about a named colony, "
-            "your economy, benchmark, research, ships, crises, diplomacy or spying; I will say when a detail is unknown.")
+            "your economy, benchmark, research, ships, crises, diplomacy, spying, or any Stellaris term; I will say when a detail is unknown.")

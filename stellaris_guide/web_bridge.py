@@ -13,10 +13,11 @@ import json
 from pathlib import Path
 import time
 
-from .advice import answer_question, make_advice
+from .advice import answer_question, chat_wiki_meta, make_advice
 from .dlcs import DLC_CATALOG, active_dlcs, dlc_display_name, dlc_meta, dlc_status_list, normalize_dlc_id
 from .saves import VERDICT_ORDER, evaluate_colony, parse_save_bytes, pretty_tech
 from .tech_paths import evaluate_tech_plan, frontier_tier_gates
+from .wiki_knowledge import get_wiki_graph_payload
 from .willpower_ideology import evaluate_ideology
 
 APP_VERSION = "1.7.0-web"
@@ -811,7 +812,18 @@ def build_demo_state(preset_id: str = "une-452", *,
 
 def ask_builtin(question: str, snapshot: dict, advice: dict | None = None) -> dict:
     answer = answer_question(question, snapshot, advice or {})
-    return {"answer": answer, "source": "Built-in guide (in-browser)", "image_analyzed": False}
+    wiki_concept = chat_wiki_meta(question, snapshot)
+    return {
+        "answer": answer,
+        "source": "Built-in guide (in-browser)",
+        "image_analyzed": False,
+        "wiki_concept": wiki_concept,
+    }
+
+
+def web_wiki_graph() -> dict:
+    """Return the validated Wiki Knowledge Graph catalog with default UI menu paths."""
+    return get_wiki_graph_payload()
 
 
 def generate_static_demo_bundle() -> dict:

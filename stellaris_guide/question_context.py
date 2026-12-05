@@ -161,7 +161,7 @@ _TYPO_STOPWORDS = frozenset({
     "about", "action", "actions", "after", "again", "against", "altitude", "amplitude",
     "arbor", "archeology", "archaeology", "archives", "archivist", "attach", "attitude",
     "before", "being", "better", "between", "build", "building",
-    "choose", "colonist", "colonists", "conquer", "conquest", "construct", "constructing",
+    "choose", "colonist", "colonists", "command", "commands", "conquer", "conquest", "construct", "constructing",
     "constructive", "contractor", "contractors", "could", "diplomat", "diplomats", "discover", "discovered",
     "doing", "dominant", "dominating", "during",
     "early", "earlier", "empire", "empires", "enemy", "enough", "entire", "entity", "every",
@@ -172,7 +172,7 @@ _TYPO_STOPWORDS = frozenset({
     "property", "properly", "purple", "quick", "reader", "really", "right", "saved", "should", "since",
     "small", "space", "spend", "start", "starting", "still", "strong", "strongest",
     "synthetic", "system", "systems", "their", "there", "these", "thing", "think", "those",
-    "today", "treat", "under", "using", "value", "version", "wants", "where",
+    "today", "traction", "treat", "under", "using", "value", "version", "wants", "where",
     "which", "while", "whose", "worth", "would", "wrong", "years", "yours",
 })
 

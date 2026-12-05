@@ -349,6 +349,13 @@
   }
 
   window.STELLARIS_API = {
+    async getWikiGraph() {
+      const v = webBuildId();
+      const suffix = v ? `?v=${encodeURIComponent(v)}` : '';
+      const response = await fetch(`./wiki-graph.json${suffix}`, {cache: 'no-store'});
+      if (!response.ok) throw new Error('Could not load Wiki Knowledge Graph.');
+      return await response.json();
+    },
     async getState() {
       await ensureDemoLoaded();
       if (folderHandle) {
@@ -449,7 +456,7 @@
           attachment = {name: name.slice(0, 120), type: String(att.type || 'application/octet-stream').slice(0, 80), data_base64: b64};
         }
         const allowedReasons = new Set(['', 'helpful', 'incorrect', 'unclear', 'too_generic', 'missing_context', 'not_clickable', 'wrong_for_profile']);
-        const allowedViews = new Set(['main', 'planets', 'empires', 'tech', 'ships']);
+        const allowedViews = new Set(['main', 'planets', 'ideology', 'empires', 'tech', 'ships', 'codex']);
         const reason = String(body.reason || '').slice(0, 80);
         if (!allowedReasons.has(reason)) throw new Error('Choose a listed feedback reason.');
         const cardKey = String(body.card_key || '').trim().slice(0, 64);
@@ -541,8 +548,12 @@
       if (path === '/api/ask') {
         const question = String(body.question || '').trim().slice(0, 1000);
         if (!question) throw new Error('Type a question first.');
-        if (!snapshot) throw new Error('Load a save or demo campaign first.');
+        if (!snapshot && body.image) throw new Error('Load a save or demo campaign first.');
         const history = rememberQuestion(question, Boolean(body.image));
+        if (!snapshot) {
+          const res = await callWorker('ask', {question, snapshot: {}, advice: {}});
+          return {...res, history};
+        }
         if (config.provider === 'openrouter') {
           try {
             const res = await askOpenRouter(question, snapshot, currentState.advice, body.image);

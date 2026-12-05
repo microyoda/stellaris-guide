@@ -34,6 +34,8 @@ jobs:
           node --check static/art.js
           node --check static/dds-art.js
           node --check static/fleet.js
+          node --check static/ideology.js
+          node --check static/knowledge-graph.js
           node --check static/tech-overview.js
           node --check static/tech-route.js
           node --check static/web-runtime.js
@@ -46,6 +48,8 @@ jobs:
           node tests/test_web_runtime_modal.js
           node tests/test_dds_art.js
           node tests/test_chat_format.js
+          node tests/test_willpower_ideology_ui.js
+          node tests/test_knowledge_graph_ui.js
       - name: Build static web companion
         run: python scripts/build_web.py
       - name: Upload Pages artifact

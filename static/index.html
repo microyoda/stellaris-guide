@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/v15.css">
   <link rel="stylesheet" href="/tech-overview.css">
   <link rel="stylesheet" href="/ideology.css">
+  <link rel="stylesheet" href="/knowledge-graph.css">
   <link rel="stylesheet" href="/fleet.css">
 </head>
 <body>
@@ -23,6 +24,7 @@
         <button class="tab" data-view="empires"><span>◎</span><div><strong>Empires</strong><small>Rivals & intel</small></div></button>
         <button class="tab" data-view="tech"><span>⌬</span><div><strong>Tech Tree</strong><small>Research choices</small></div></button>
         <button class="tab" data-view="ships"><span>◇</span><div><strong>Fleet</strong><small>Ships &amp; designs</small></div></button>
+        <button class="tab codex" id="tab-codex" data-view="codex"><span>❖</span><div><strong>Codex</strong><small>Wiki &amp; Graph</small></div><b id="codex-badge"></b></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="sync-card"><span class="pulse"></span><div><strong id="sync-title">Checking saves…</strong><small id="sync-detail">Automatic every 15 seconds</small></div></div>
@@ -104,6 +106,10 @@
 
       <section id="view-ships" class="view">
         <div id="fleet-dashboard"></div>
+      </section>
+
+      <section id="view-codex" class="view">
+        <div id="codex-dashboard"></div>
       </section>
     </main>
 
@@ -187,6 +193,7 @@
   <script src="/art.js"></script>
   <script src="/tech-overview.js"></script>
   <script src="/ideology.js"></script>
+  <script src="/knowledge-graph.js"></script>
   <script src="/fleet.js"></script>
   <script src="/app.js"></script>
 </body>

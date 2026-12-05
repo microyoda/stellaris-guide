@@ -21,6 +21,8 @@ const PYTHON_FILES = [
   'tech_paths.json',
   'willpower_ideology.py',
   'willpower_ideology.json',
+  'wiki_knowledge.py',
+  'wiki_knowledge_graph.json',
   'tech_graph.json',
   'web_bridge.py',
 ];

@@ -1,0 +1,2224 @@
+{
+  "schema": 1,
+  "baseline_release": "4.6",
+  "source_base": "https://stellaris.paradoxwikis.com/",
+  "source_note": "Structured offline knowledge graph grounded in Stellaris Wiki Game Concepts (Patch 4.6 Corona Borealis). Partial-updatable data file shared by Campaign Guide chat and the interactive Codex Graph.",
+  "edge_types": {
+    "affects": {
+      "label": "Affects / Drives",
+      "group": "affects",
+      "color": "#58ded7"
+    },
+    "driven_by": {
+      "label": "Driven by",
+      "group": "affects",
+      "color": "#58ded7"
+    },
+    "unlocks": {
+      "label": "Unlocks",
+      "group": "unlocks",
+      "color": "#9c91ff"
+    },
+    "leads_to": {
+      "label": "Leads to",
+      "group": "unlocks",
+      "color": "#9c91ff"
+    },
+    "requires": {
+      "label": "Requires",
+      "group": "unlocks",
+      "color": "#9c91ff"
+    },
+    "opposes": {
+      "label": "Opposes",
+      "group": "opposes",
+      "color": "#ff8588"
+    },
+    "countered_by": {
+      "label": "Countered by",
+      "group": "opposes",
+      "color": "#ff8588"
+    },
+    "part_of": {
+      "label": "Part of",
+      "group": "part_of",
+      "color": "#e6b75f"
+    }
+  },
+  "categories": [
+    {"id": "exploration", "label": "Exploration", "color": "#58ded7"},
+    {"id": "celestial", "label": "Celestial bodies", "color": "#55c7a8"},
+    {"id": "discovery", "label": "Discovery", "color": "#9c91ff"},
+    {"id": "species", "label": "Species & Ethics", "color": "#e6b75f"},
+    {"id": "leaders", "label": "Leaders", "color": "#7bb6ff"},
+    {"id": "governance", "label": "Governance", "color": "#b49eff"},
+    {"id": "economy", "label": "Economy", "color": "#58d68d"},
+    {"id": "buildings", "label": "Buildings", "color": "#74c2e1"},
+    {"id": "ships", "label": "Ships", "color": "#64b5f6"},
+    {"id": "technology", "label": "Technology", "color": "#4dd0e1"},
+    {"id": "diplomacy", "label": "Diplomacy", "color": "#81d4fa"},
+    {"id": "warfare", "label": "Warfare", "color": "#ff8588"},
+    {"id": "others", "label": "Others", "color": "#b0bec5"}
+  ],
+  "concepts": [
+    {
+      "id": "exploration",
+      "title": "Exploration",
+      "category": "exploration",
+      "aliases": ["exploration", "surveying", "survey", "science ship exploration", "star charting"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Exploration",
+      "dlc": [],
+      "summary": "Sending Science Ships across hyperlanes to survey star systems, reveal resources, uncover anomalies, and establish First Contact.",
+      "mechanics": [
+        "Every system must be surveyed by a Science Ship before a Construction Ship can build a Starbase to claim it.",
+        "Surveying planets can spawn Anomalies, Archaeological Sites, Astral Scars, and Pre-FTL discoveries.",
+        "Automatic Surveying lets Science Ships chart the galaxy continuously while your Scientist levels up."
+      ],
+      "in_game_menu": "outliner",
+      "in_game_action": "Select a Science Ship in the Outliner and right-click unsurveyed systems or enable Automatic Surveying.",
+      "edges": [
+        {"to": "ftl", "type": "requires", "label": "Traverses hyperlanes via FTL"},
+        {"to": "anomaly", "type": "leads_to", "label": "Discovers Anomalies"},
+        {"to": "colonization", "type": "unlocks", "label": "Reveals habitable worlds"},
+        {"to": "scientist_traits", "type": "driven_by", "label": "Boosted by Scientist traits"}
+      ]
+    },
+    {
+      "id": "ftl",
+      "title": "FTL (Faster-Than-Light)",
+      "category": "exploration",
+      "aliases": ["ftl", "hyperdrive", "hyperlanes", "wormhole", "wormholes", "jump drive", "gateway travel"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/FTL",
+      "dlc": [],
+      "summary": "Interstellar travel systems connecting star systems via Hyperlanes, natural Wormholes, Gateways, Hyper Relays, and Jump Drives.",
+      "mechanics": [
+        "Hyperdrives are universal; ships must travel to a system's edge jump point to traverse a hyperlane.",
+        "Natural Wormholes and L-Gates require specific Physics technologies before ships can explore them.",
+        "Jump Drives and Psi Jump Drives bypass hyperlanes directly at the cost of a temporary weapons and sublight debuff."
+      ],
+      "in_game_menu": "ship_designer",
+      "in_game_action": "Upgrade Hyperdrive core components in Ship Designer as Physics FTL techs unlock.",
+      "edges": [
+        {"to": "exploration", "type": "affects", "label": "Determines exploration reach"},
+        {"to": "l_cluster", "type": "unlocks", "label": "L-Gates open the L-Cluster"},
+        {"to": "core_components", "type": "part_of", "label": "Hyperdrive is a Core Component"},
+        {"to": "physics_research", "type": "requires", "label": "Upgraded via Physics techs"}
+      ]
+    },
+    {
+      "id": "unique_systems",
+      "title": "Unique Systems",
+      "category": "exploration",
+      "aliases": ["unique systems", "unique system", "special systems", "trappist", "wenkwort", "sanctuary", "zroni", "cybrex", "precursor"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Unique_systems",
+      "dlc": [],
+      "summary": "Hand-crafted star systems spawned at galaxy generation or via events with special planets, megastructures, guardians, or narrative rewards.",
+      "mechanics": [
+        "Includes precursor home systems, ruined megastructure systems, and special event worlds like Wenkwort or Sanctuary.",
+        "Often guarded by Spaceborne Aliens, Guardians, or sealed behind a Wormhole or L-Gate."
+      ],
+      "in_game_menu": "situation_log",
+      "in_game_action": "Track precursor chains and special system leads in the Situation Log (F1).",
+      "edges": [
+        {"to": "exploration", "type": "driven_by", "label": "Found during Exploration"},
+        {"to": "guardians", "type": "affects", "label": "Often guarded by Leviathans"},
+        {"to": "megastructures", "type": "leads_to", "label": "May contain ruined Megastructures"}
+      ]
+    },
+    {
+      "id": "l_cluster",
+      "title": "L-Cluster",
+      "category": "exploration",
+      "aliases": ["l-cluster", "l cluster", "l-gate", "l gate", "l-gates", "gray tempest", "dessanu", "nanite cluster"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/L-Cluster",
+      "dlc": ["distant_stars"],
+      "summary": "An isolated extragalactic cluster accessible only through L-Gates after collecting 7 L-Gate Insights and activating a gate.",
+      "mechanics": [
+        "Opening the L-Gates triggers one of four outcomes: the hostile Gray Tempest, Dessanu Consonance, L-Drakes, or the quiet Gray anomaly.",
+        "Terminal Egress acts as the single chokepoint linking every L-Gate in the galaxy — fortifying it grants unmatched galactic projection.",
+        "Build at least 30k–40k fleet power before opening an L-Gate in case the Gray Tempest spawns."
+      ],
+      "in_game_menu": "situation_log",
+      "in_game_action": "Check L-Gate Insight progress in the Situation Log (F1) before researching L-Gate Activation.",
+      "edges": [
+        {"to": "ftl", "type": "requires", "label": "Requires L-Gate Activation"},
+        {"to": "crisis", "type": "leads_to", "label": "Can unleash the Gray Tempest"},
+        {"to": "starbase", "type": "affects", "label": "Terminal Egress is a prime chokepoint"}
+      ]
+    },
+    {
+      "id": "pre_ftl_species",
+      "title": "Pre-FTL Species",
+      "category": "exploration",
+      "aliases": ["pre-ftl", "pre ftl", "pre-ftl species", "primitives", "primitive civilization", "observation post"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Pre-FTL_species",
+      "dlc": [],
+      "summary": "Civilizations that have not yet developed hyperdrives, progressing from the Stone Age to the Early Space Age.",
+      "mechanics": [
+        "Build an Observation Post in orbit to harvest Society Research, run First Contact diplomacy, or conduct espionage operations.",
+        "Your Pre-FTL Interference and Enlightenment policies control whether you observe passively, enlighten them into vassals, or invade."
+      ],
+      "in_game_menu": "policies",
+      "in_game_action": "Review Pre-FTL Interference and Enlightenment under Government (F2) → Policies (X).",
+      "edges": [
+        {"to": "policies", "type": "driven_by", "label": "Governed by Interference policy"},
+        {"to": "society_research", "type": "affects", "label": "Observation Posts generate Society"},
+        {"to": "subject_empires", "type": "leads_to", "label": "Enlightenment can create a Vassal"}
+      ]
+    },
+    {
+      "id": "fallen_empire",
+      "title": "Fallen Empire",
+      "category": "exploration",
+      "aliases": ["fallen empire", "fallen empires", "awakened empire", "holy guardians", "militant isolationists", "war in heaven"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Fallen_empire",
+      "dlc": [],
+      "summary": "Ancient, hyper-advanced stagnant empires that ignore galactic affairs unless provoked — or until they Awaken in the late game.",
+      "mechanics": [
+        "Never colonize Holy Worlds (Spiritualist FE) or build Starbases directly bordering Militant Isolationists (Xenophobe FE).",
+        "Defeating a Fallen Empire lets you reverse-engineer Dark Matter ship components from debris and seize high-output automated worlds.",
+        "Two rival Awakened Empires can trigger the War in Heaven, forcing empires to pick a side or form the League of Non-Aligned Powers."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Inspect Fallen Empire ethos and opinion in Contacts (F10) before colonizing near their borders.",
+      "edges": [
+        {"to": "ethics", "type": "driven_by", "label": "Behavior defined by fanatic ethic"},
+        {"to": "crisis", "type": "leads_to", "label": "Awakening can trigger War in Heaven"},
+        {"to": "warfare", "type": "affects", "label": "Requires late-game fleets to defeat"}
+      ]
+    },
+    {
+      "id": "spaceborne_aliens",
+      "title": "Spaceborne Aliens",
+      "category": "exploration",
+      "aliases": ["spaceborne aliens", "space fauna", "tiyanki", "space amoeba", "crystalline entities", "void clouds", "mining drones", "cutholoids", "voidworms"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Spaceborne_aliens",
+      "dlc": [],
+      "summary": "Non-empire creatures and automated drones inhabiting space, including Tiyanki, Space Amoebas, Crystalline Entities, Void Clouds, and Ancient Mining Drones.",
+      "mechanics": [
+        "Pacifist or Xenophile empires can often pacify Amoebas or Crystals via First Contact projects rather than hunting them.",
+        "With Grand Archive, space fauna can be captured with Gravity Snares, bred in Vivarium/Hatcheries, and mutated into bio-fleets."
+      ],
+      "in_game_menu": "situation_log",
+      "in_game_action": "Check First Contact projects in Situation Log (F1) to choose pacification or hunting.",
+      "edges": [
+        {"to": "exploration", "type": "affects", "label": "Blocks early Science Ship routes"},
+        {"to": "mutations", "type": "leads_to", "label": "Captured fauna unlock Mutations"},
+        {"to": "collection", "type": "leads_to", "label": "Yields specimens for Collection"}
+      ]
+    },
+    {
+      "id": "enclaves",
+      "title": "Enclaves",
+      "category": "exploration",
+      "aliases": ["enclave", "enclaves", "curators", "curator order", "artisan troupe", "traders", "salvagers", "shroudwalkers", "mercenary enclave"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Enclaves",
+      "dlc": ["leviathans", "overlord"],
+      "summary": "Neutral station-based organizations (Curators, Artisans, Traders, Salvagers, Shroudwalkers, Mercenaries) offering buffs, leaders, and services for Energy or Strategic Resources.",
+      "mechanics": [
+        "Curators sell +10% Research Speed, Guardian combat tips, and Scientist leaders; Artisans sell Unity/Amenities festivals.",
+        "Mercenary Enclaves (Overlord) can be founded from your own fleets to pay regular dividends and rent out fleets."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Open Contacts (F10) and filter for Enclaves to renew buffs or hire services.",
+      "edges": [
+        {"to": "diplomacy", "type": "part_of", "label": "Contacted via Diplomacy screen"},
+        {"to": "resources", "type": "affects", "label": "Trades Energy for buffs & resources"},
+        {"to": "the_shroud", "type": "leads_to", "label": "Shroudwalkers bridge to The Shroud"}
+      ]
+    },
+    {
+      "id": "guardians",
+      "title": "Guardians (Leviathans)",
+      "category": "exploration",
+      "aliases": ["guardians", "guardian", "leviathan", "leviathans", "ether drake", "dimensional horror", "automated dreadnought", "enigmatic fortress", "stellarite devourer"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Guardians",
+      "dlc": ["leviathans"],
+      "summary": "Colossal boss-tier entities guarding rich systems; defeating them grants unique technologies, Relics, or empire modifiers.",
+      "mechanics": [
+        "Most Guardians require ~30k–60k tailored fleet power; buy a +25% damage bonus from the Curator Order before engaging.",
+        "Counter each Guardian's specific defenses (e.g., armor/point-defense vs Ether Drake, torpedo/shield penetration vs Dimensional Horror)."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Ask the Curator Order in Contacts (F10) for Guardian vulnerabilities and the +25% damage buff.",
+      "edges": [
+        {"to": "enclaves", "type": "countered_by", "label": "Curators sell +25% damage buff"},
+        {"to": "relics", "type": "unlocks", "label": "Defeating Guardians drops Relics"},
+        {"to": "space_warfare", "type": "requires", "label": "Requires tailored counter-fleets"}
+      ]
+    },
+    {
+      "id": "marauders",
+      "title": "Marauders",
+      "category": "exploration",
+      "aliases": ["marauders", "marauder", "marauder empire", "great khan", "horde", "satrapy"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Marauders",
+      "dlc": ["apocalypse"],
+      "summary": "Raiding spacefaring clans who demand tribute, rent out mercenary fleets, and can unite in the mid-game under the Great Khan.",
+      "mechanics": [
+        "You can bribe approaching raiders to avoid early devastation or hire Marauder mercenaries and Admirals once mid-game begins.",
+        "If the Great Khan awakens, either defeat the Khan's galleon twice or submit temporarily as a Satrapy until the Khan falls."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Track Marauder clans in Contacts (F10) and prepare border bastions before the mid-game year.",
+      "edges": [
+        {"to": "crisis", "type": "leads_to", "label": "Spawns the Great Khan mid-game crisis"},
+        {"to": "subject_empires", "type": "leads_to", "label": "Can force Satrapy subjugation"},
+        {"to": "starbase", "type": "countered_by", "label": "Slowed by fortified border Starbases"}
+      ]
+    },
+    {
+      "id": "caravaneers",
+      "title": "Caravaneers",
+      "category": "exploration",
+      "aliases": ["caravaneers", "caravaneer", "caravansary", "chor's compass", "numistic order", "racket", "reliquary"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Caravaneers",
+      "dlc": ["megacorp"],
+      "summary": "Nomadic merchant fleets roaming the galaxy offering unusual trades, ships, pops, and CaravanCoin slots at Chor's Compass.",
+      "mechanics": [
+        "Three fleets (Racket Industrial, Numistic Order, Vengralian Trium) periodically enter your borders with randomized offers.",
+        "Visiting Chor's Compass lets you buy Reliquaries for a slim chance at the rare Galatron Relic."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Contact Caravaneers via Contacts (F10) once discovered to buy CaravanCoinz or deals.",
+      "edges": [
+        {"to": "trade", "type": "affects", "label": "Offers special deals & modifiers"},
+        {"to": "relics", "type": "leads_to", "label": "Reliquaries can drop the Galatron"}
+      ]
+    },
+    {
+      "id": "celestial_body",
+      "title": "Celestial Body",
+      "category": "celestial",
+      "aliases": ["celestial body", "celestial bodies", "planet class", "planet classes", "gaia world", "tomb world", "relic world", "ecumenopolis", "ring world", "habitat"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Celestial_body",
+      "dlc": [],
+      "summary": "Stars, planets, moons, asteroids, and artificial worlds that determine Habitability, District caps, and orbital deposits.",
+      "mechanics": [
+        "Natural habitable planets fall into Dry, Wet, and Cold climate groups; matching your species' climate yields 80% base Habitability.",
+        "Special classes like Gaia, Relic, Hive, Machine, and Ecumenopolis worlds offer major output, growth, or district advantages."
+      ],
+      "in_game_menu": "expansion_planner",
+      "in_game_action": "Open Expansion Planner (F8) to sort surveyed habitable planets by class, size, and Habitability.",
+      "edges": [
+        {"to": "colonization", "type": "affects", "label": "Sets Habitability & District caps"},
+        {"to": "planetary_features", "type": "affects", "label": "Determines available features"},
+        {"to": "districts", "type": "affects", "label": "Planet Size caps max Districts"}
+      ]
+    },
+    {
+      "id": "colonization",
+      "title": "Colonization",
+      "category": "celestial",
+      "aliases": ["colonization", "colonize", "colony ship", "habitability", "terraforming", "terraform"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Colonization",
+      "dlc": [],
+      "summary": "Settling habitable planets or artificial Habitats with a Colony Ship to expand population growth and resource production.",
+      "mechanics": [
+        "Low Habitability (<60%) sharply raises Pop Upkeep and Amenities demand while lowering Pop Growth and Job Output.",
+        "Avoid settling low-habitability worlds early unless using Robots, Migration Treaties with matched species, or Terraforming."
+      ],
+      "in_game_menu": "expansion_planner",
+      "in_game_action": "Use Expansion Planner (F8) to pick high-habitability colonies and launch Colony Ships.",
+      "edges": [
+        {"to": "celestial_body", "type": "requires", "label": "Needs habitable Celestial Body"},
+        {"to": "planetary_management", "type": "leads_to", "label": "Creates a managed colony"},
+        {"to": "empire_size", "type": "affects", "label": "Each colony adds Empire Size"},
+        {"to": "population", "type": "affects", "label": "Adds new Pop growth centers"}
+      ]
+    },
+    {
+      "id": "planetary_features",
+      "title": "Planetary Features",
+      "category": "celestial",
+      "aliases": ["planetary features", "planetary feature", "tile blockers", "blockers", "clear blocker", "rare planetary features"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Planetary_features",
+      "dlc": [],
+      "summary": "Natural terrain deposits and Tile Blockers on a planet that grant Generator, Mining, Farming, or Rare Resource extraction capacity.",
+      "mechanics": [
+        "Blockers reduce a planet's available District capacity until cleared with Energy and the required Society technology.",
+        "Rare features (like Betharian Fields or Crystal Caverns) unlock special harvesting buildings for Strategic Resources."
+      ],
+      "in_game_menu": "planet_surface",
+      "in_game_action": "Open a colony → Surface (Z) → Features to inspect deposits and clear Tile Blockers.",
+      "edges": [
+        {"to": "districts", "type": "affects", "label": "Sets Generator/Mining/Farming caps"},
+        {"to": "society_research", "type": "requires", "label": "Blocker clearing techs live in Society"},
+        {"to": "resources", "type": "unlocks", "label": "Rare features unlock Strategic Resources"}
+      ]
+    },
+    {
+      "id": "planet_modifiers",
+      "title": "Planet Modifiers",
+      "category": "celestial",
+      "aliases": ["planet modifiers", "planet modifier", "planetary modifiers", "high gravity", "lush", "bleak", "atmospheric hallucinogen"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Planet_modifiers",
+      "dlc": [],
+      "summary": "Persistent positive or negative conditions on a planet (such as Lush, Mineral Rich, or High Gravity) that alter output, Habitability, or Ethics Attraction.",
+      "mechanics": [
+        "Match a colony's Designation to its strongest modifiers (e.g., Mineral Rich → Mining World; Titanic Life / Wild Storms → Research World).",
+        "Negative modifiers from events or unrest (like rising Ethics Attraction or Crime deals) appear as icons in the planet header."
+      ],
+      "in_game_menu": "planet_surface",
+      "in_game_action": "Hover modifier icons in the colony header to see exact output, Habitability, or Ethics Attraction effects.",
+      "edges": [
+        {"to": "designation", "type": "affects", "label": "Guides optimal Colony Designation"},
+        {"to": "planetary_management", "type": "affects", "label": "Modifies output & Habitability"},
+        {"to": "events", "type": "driven_by", "label": "Events can add or remove modifiers"}
+      ]
+    },
+    {
+      "id": "discovery",
+      "title": "Discovery",
+      "category": "discovery",
+      "aliases": ["discovery", "discoveries", "exploration discoveries"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Discovery",
+      "dlc": [],
+      "summary": "The umbrella of investigative mechanics — Anomalies, Archaeological Sites, Astral Rifts, Relics, and Grand Archive Collections — rewarding Scientists who explore.",
+      "mechanics": [
+        "Discovery chains inject early Research, Unity, Minor Artifacts, Astral Threads, and empire-wide permanent Relics.",
+        "Assign Scientists with Archaeologist or Rift Explorer traits to speed up high-difficulty sites."
+      ],
+      "in_game_menu": "discoveries",
+      "in_game_action": "Open Left Sidebar → Discoveries to track Relics, Sites, Rifts, and Specimens.",
+      "edges": [
+        {"to": "anomaly", "type": "part_of", "label": "Includes Anomalies"},
+        {"to": "archaeological_site", "type": "part_of", "label": "Includes Archaeological Sites"},
+        {"to": "astral_rift", "type": "part_of", "label": "Includes Astral Rifts"},
+        {"to": "relics", "type": "leads_to", "label": "Major chains award Relics"}
+      ]
+    },
+    {
+      "id": "anomaly",
+      "title": "Anomaly",
+      "category": "discovery",
+      "aliases": ["anomaly", "anomalies", "research anomaly"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Anomaly",
+      "dlc": [],
+      "summary": "Unusual phenomena uncovered while surveying systems that a Science Ship investigates for deposits, tech progress, modifiers, or event chains.",
+      "mechanics": [
+        "Anomaly difficulty (1–10) determines research time based on the assigned Scientist's skill level.",
+        "Skip high-level anomalies early so your Science Ships keep claiming chokepoints, then send a higher-level Scientist back later."
+      ],
+      "in_game_menu": "situation_log",
+      "in_game_action": "Check unresearched anomalies in Situation Log (F1) → Anomalies tab.",
+      "edges": [
+        {"to": "exploration", "type": "driven_by", "label": "Found by surveying systems"},
+        {"to": "scientist_traits", "type": "driven_by", "label": "Speed scales with Scientist level"},
+        {"to": "events", "type": "leads_to", "label": "Triggers reward & story Events"}
+      ]
+    },
+    {
+      "id": "archaeological_site",
+      "title": "Archaeological Site",
+      "category": "discovery",
+      "aliases": ["archaeological site", "archaeological sites", "dig site", "dig sites", "excavation", "minor artifacts"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Archaeological_site",
+      "dlc": ["ancient_relics"],
+      "summary": "Multi-chapter ancient ruins excavated by a Scientist inside your borders to earn Minor Artifacts, lore, special techs, and Relics.",
+      "mechanics": [
+        "Excavation rolls every 90 days; higher Scientist skill and Archaeologist traits add clues and finish chapters faster.",
+        "Minor Artifacts power Archaeo-Tech ship components, Rubricator/Precursor actions, and museum exhibits."
+      ],
+      "in_game_menu": "discoveries",
+      "in_game_action": "Open Discoveries → Archaeological Sites to assign a Scientist to owned sites.",
+      "edges": [
+        {"to": "relics", "type": "leads_to", "label": "Final chapters often yield Relics"},
+        {"to": "collection", "type": "leads_to", "label": "Can yield Grand Archive specimens"},
+        {"to": "scientist_traits", "type": "driven_by", "label": "Accelerated by Archaeologist trait"}
+      ]
+    },
+    {
+      "id": "astral_rift",
+      "title": "Astral Rift",
+      "category": "discovery",
+      "aliases": ["astral rift", "astral rifts", "astral scar", "astral threads", "astral actions"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Astral_rift",
+      "dlc": ["astral_planes"],
+      "summary": "Dimensional tears inside your space explored by Scientists for branching narrative choices, Astral Threads, Astral Actions, and unique Relics.",
+      "mechanics": [
+        "Requires Rift Sphere technology to enter; unlike dig sites, Astral Rifts feature branching decisions with different rewards and risks.",
+        "Collected Astral Threads fuel powerful Astral Actions such as Astral Jump, Dimension Lock, and Flash Forge."
+      ],
+      "in_game_menu": "discoveries",
+      "in_game_action": "Track Astral Rifts and spend Astral Threads in the Discoveries / Relics view.",
+      "edges": [
+        {"to": "physics_research", "type": "requires", "label": "Unlocked by Rift Sphere Physics tech"},
+        {"to": "relics", "type": "leads_to", "label": "Can award unique dimensional Relics"},
+        {"to": "scientist_traits", "type": "driven_by", "label": "Rift Explorer speeds progress"}
+      ]
+    },
+    {
+      "id": "relics",
+      "title": "Relics",
+      "category": "discovery",
+      "aliases": ["relic", "relics", "triumph", "relic activation", "precursor relic"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Relics",
+      "dlc": [],
+      "summary": "Rare empire trophies providing a permanent Passive effect and a powerful Active triumph ability on a shared 10-year cooldown.",
+      "mechanics": [
+        "Earned from Precursors, Archaeological Sites, Astral Rifts, defeated Guardians, and Endgame Crises.",
+        "Activating a Relic costs Unity (or Influence/Astral Threads for select relics) and triggers a 10-year Triumph cooldown across all Relics."
+      ],
+      "in_game_menu": "discoveries",
+      "in_game_action": "Open Discoveries → Relics to view passive bonuses and activate a Relic Triumph.",
+      "edges": [
+        {"to": "archaeological_site", "type": "driven_by", "label": "Earned from major Dig Sites"},
+        {"to": "guardians", "type": "driven_by", "label": "Dropped by defeated Guardians"},
+        {"to": "resources", "type": "affects", "label": "Triumph costs Unity & boosts economy"}
+      ]
+    },
+    {
+      "id": "collection",
+      "title": "Collection (Grand Archive)",
+      "category": "discovery",
+      "aliases": ["collection", "collections", "grand archive", "specimens", "specimen", "exhibits", "vivarium"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Collection",
+      "dlc": ["grand_archive"],
+      "summary": "Specimens gathered across Aesthetic, Historical, and Xeno-Geological categories and displayed inside the Grand Archive megastructure for passive empire buffs.",
+      "mechanics": [
+        "Specimens scale in rarity (Common to Exceptional) and can be acquired from Anomalies, Dig Sites, Rifts, Space Fauna, and Curator trades.",
+        "Completing exhibits inside the Grand Archive grants scaling Unity, Research, Naval Cap, and Trade modifiers."
+      ],
+      "in_game_menu": "discoveries",
+      "in_game_action": "Open Discoveries → Collection to slot newly found specimens into your Grand Archive.",
+      "edges": [
+        {"to": "megastructures", "type": "requires", "label": "Displayed in the Grand Archive"},
+        {"to": "anomaly", "type": "driven_by", "label": "Specimens drop from Anomalies & Sites"},
+        {"to": "stat_modifiers", "type": "affects", "label": "Provides empire-wide passive buffs"}
+      ]
+    },
+    {
+      "id": "species",
+      "title": "Species",
+      "category": "species",
+      "aliases": ["species", "xenos", "subspecies", "founder species", "species template"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Species",
+      "dlc": [],
+      "summary": "Distinct biological, lithoid, or mechanical groups living in your empire, each with its own Climate Preference, Traits, and Species Rights.",
+      "mechanics": [
+        "Each species can have multiple subspecies templates specialized for different planet roles (e.g., researchers vs miners).",
+        "Your empire's Ethics determine whether foreign species can be Full Citizens, Residents, Slaves, or Purged."
+      ],
+      "in_game_menu": "species",
+      "in_game_action": "Open Species (F6) to inspect templates, modify traits, and configure Species Rights.",
+      "edges": [
+        {"to": "species_rights", "type": "affects", "label": "Controls citizenship & living standards"},
+        {"to": "pop_modification", "type": "leads_to", "label": "Specialized via Pop Modification"},
+        {"to": "biological_traits", "type": "part_of", "label": "Defined by Biological/Machine Traits"}
+      ]
+    },
+    {
+      "id": "pop_modification",
+      "title": "Pop Modification",
+      "category": "species",
+      "aliases": ["pop modification", "gene modding", "robomodding", "species modification", "auto-modding"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Pop_modification",
+      "dlc": [],
+      "summary": "Altering a species' traits or climate preference through Society (genetic) or Engineering (robotic) special projects.",
+      "mechanics": [
+        "Unlocked via Gene Tailoring (Society) for organics and Machine Template System (Engineering) for mechanical pops.",
+        "Auto-Modding traits automatically adapt to a pop's current job, reducing late-game micro."
+      ],
+      "in_game_menu": "species",
+      "in_game_action": "Open Species (F6) → Create Template → Apply Template to launch a modification project.",
+      "edges": [
+        {"to": "species", "type": "affects", "label": "Creates specialized subspecies"},
+        {"to": "biological_traits", "type": "affects", "label": "Adds or removes organic traits"},
+        {"to": "machine_traits", "type": "affects", "label": "Modifies robotic/machine traits"},
+        {"to": "society_research", "type": "requires", "label": "Gene modding uses Society research"}
+      ]
+    },
+    {
+      "id": "biological_traits",
+      "title": "Biological Traits",
+      "category": "species",
+      "aliases": ["biological traits", "organic traits", "species traits", "lithoid traits", "intelligent", "rapid breeders", "adaptive"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Biological_traits",
+      "dlc": [],
+      "summary": "Inherent genetic modifiers on biological and lithoid species that alter Pop Growth, Habitability, Research, Resource Output, and Leader lifespan.",
+      "mechanics": [
+        "Positive traits cost Trait Points; negative traits refund points so you can stack high-impact picks like Intelligent or Rapid Breeders.",
+        "Genetic / Biomorphosis Ascension unlocks advanced traits with much stronger bonuses."
+      ],
+      "in_game_menu": "species",
+      "in_game_action": "Inspect or edit organic traits in Species (F6) once Gene Tailoring is researched.",
+      "edges": [
+        {"to": "species", "type": "part_of", "label": "Attached to organic Species"},
+        {"to": "jobs", "type": "affects", "label": "Multiplies job output & upkeep"},
+        {"to": "population", "type": "affects", "label": "Scales pop growth & habitability"}
+      ]
+    },
+    {
+      "id": "machine_traits",
+      "title": "Machine Traits",
+      "category": "species",
+      "aliases": ["machine traits", "robot traits", "mechanical traits", "mass-produced", "luxurious", "high bandwidth"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Machine_traits",
+      "dlc": ["synthetic_dawn", "machine_age"],
+      "summary": "Hardware and software traits for Robots, Synthetics, and Machine Intelligence pops controlling assembly speed, upkeep, and job efficiency.",
+      "mechanics": [
+        "Mass-Produced (+15% assembly speed) and Logic Engines (+10% research) are staple early picks.",
+        "Machine Age adds specialized modularity, nanite, and virtuality ascensions with exclusive machine traits."
+      ],
+      "in_game_menu": "species",
+      "in_game_action": "Open Species (F6) to customize mechanical templates via Engineering projects.",
+      "edges": [
+        {"to": "species", "type": "part_of", "label": "Attached to mechanical Species"},
+        {"to": "engineering_research", "type": "requires", "label": "Robomodding uses Engineering research"},
+        {"to": "jobs", "type": "affects", "label": "Boosts assembly & job output"}
+      ]
+    },
+    {
+      "id": "population",
+      "title": "Population (Pops)",
+      "category": "species",
+      "aliases": ["population", "pop", "pops", "pop growth", "pop assembly", "migration", "resettlement"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Population",
+      "dlc": [],
+      "summary": "The fundamental workforce unit of Stellaris: Pops fill Jobs to produce resources, consume Food/Energy and Consumer Goods, and join Political Factions.",
+      "mechanics": [
+        "Pops grow organically (scaled by planetary carrying capacity and free housing) and/or via Pop Assembly (Robots, Clone Vats, Machine Assemblers).",
+        "Pops are the core economic engine — more employed pops mean more Alloys, Research, and Unity, while also increasing Empire Size."
+      ],
+      "in_game_menu": "planet_population",
+      "in_game_action": "Open a colony → Population (X) to inspect pop growth, strata, ethics, and resettlement.",
+      "edges": [
+        {"to": "jobs", "type": "affects", "label": "Pops work Jobs to produce resources"},
+        {"to": "factions", "type": "affects", "label": "Individualist pops join Factions"},
+        {"to": "empire_size", "type": "affects", "label": "Pop count increases Empire Size"},
+        {"to": "ethics_attraction", "type": "driven_by", "label": "Ethics Attraction shifts pop beliefs"}
+      ]
+    },
+    {
+      "id": "species_rights",
+      "title": "Species Rights",
+      "category": "species",
+      "aliases": ["species rights", "citizenship", "living standards", "slavery", "purging", "military service", "population controls"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Species_rights",
+      "dlc": [],
+      "summary": "Per-species laws defining Citizenship, Living Standards, Military Service, Colonization, and Slavery or Purge status.",
+      "mechanics": [
+        "Higher Living Standards (e.g., Utopian Abundance, Social Welfare) cost more Consumer Goods but boost Happiness and Political Power.",
+        "Slavery and Purging require Authoritarian or Xenophobe ethics (or Gestalt) and drastically change Stability and foreign diplomatic opinion."
+      ],
+      "in_game_menu": "species",
+      "in_game_action": "Open Species (F6) → Set Rights to adjust Citizenship, Living Standards, or Default Rights.",
+      "edges": [
+        {"to": "ethics", "type": "driven_by", "label": "Restricted by governing Ethics"},
+        {"to": "stability", "type": "affects", "label": "Living Standards & Slavery impact Happiness"},
+        {"to": "xenophobe", "type": "driven_by", "label": "Xenophobe unlocks Slavery & Purging"},
+        {"to": "egalitarian", "type": "driven_by", "label": "Egalitarian unlocks Utopian Abundance"}
+      ]
+    },
+    {
+      "id": "ethics",
+      "title": "Ethics",
+      "category": "species",
+      "aliases": ["ethics", "ethic", "ethos", "governing ethics", "fanatic ethic", "ethic shift"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics",
+      "dlc": [],
+      "summary": "Core ideological values defining an empire and its individual Pops across 4 opposing axes (Authoritarian–Egalitarian, Xenophobe–Xenophile, Militarist–Pacifist, Materialist–Spiritualist) plus Gestalt Consciousness.",
+      "mechanics": [
+        "Empires spend 3 Ethic points at creation (1 Moderate + 1 Fanatic, or 3 Moderate) or take Gestalt Consciousness (Hive/Machine).",
+        "Governing Ethics determine available Civics, Policies, Factions, diplomatic opinion, and (with Willpower) Ideologies."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to inspect governing ethics and pop ethic distribution.",
+      "edges": [
+        {"to": "factions", "type": "affects", "label": "Shapes political Factions"},
+        {"to": "civics", "type": "requires", "label": "Unlocks ethic-specific Civics"},
+        {"to": "ethics_attraction", "type": "driven_by", "label": "Pop ethics shift via Ethics Attraction"},
+        {"to": "ideology", "type": "leads_to", "label": "Fanatic Factions found Ideologies (4.6)"}
+      ]
+    },
+    {
+      "id": "ethics_attraction",
+      "title": "Ethics Attraction",
+      "category": "species",
+      "aliases": ["ethics attraction", "ethic attraction", "governing ethics attraction", "ethic drift", "ethic shift"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Ethics_attraction",
+      "dlc": [],
+      "summary": "The hidden weight pulling Pops toward specific Ethics over time, triggering alerts like 'Rise of Xenophobia' when non-governing ethics surge on a colony.",
+      "mechanics": [
+        "Wars, alien treaties, slaves, robots, psionics, and border neighbors shift local Pop attraction toward matching ethics.",
+        "Governing Ethics Attraction (from high Stability, One Vision, Information Quarantine, or Deep Space Black Sites) pulls Pops back to your state ethics.",
+        "Pops whose ethic opposes your governing policies join unhappy Factions, dragging down Approval and Colony Stability."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions and hover each ethic icon to see exact Attraction factors.",
+      "edges": [
+        {"to": "ethics", "type": "affects", "label": "Shifts Pops between Ethics"},
+        {"to": "factions", "type": "affects", "label": "Grows or shrinks Faction membership"},
+        {"to": "stability", "type": "affects", "label": "High Stability boosts Governing Ethics Attraction"},
+        {"to": "xenophobe", "type": "leads_to", "label": "Drives 'Rise of Xenophobia' shifts"}
+      ]
+    },
+    {
+      "id": "xenophobe",
+      "title": "Xenophobe (Xenophobia)",
+      "category": "species",
+      "aliases": ["xenophobia", "xenophobe", "xenophobic", "rise of xenophobia", "fanatic xenophobe", "anti-alien", "anti alien", "xenophobes"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Xenophobe_-_Xenophile",
+      "dlc": [],
+      "summary": "An ethic axis centered on alien distrust and species self-reliance; 'Rise of Xenophobia' alerts mean Pops on a colony have strong Xenophobe Ethics Attraction.",
+      "mechanics": [
+        "Governing bonuses: +10% / +20% (Fanatic) Pop Growth Speed and -20% / -40% Starbase Influence cost, at the price of an alien diplomatic opinion penalty.",
+        "Unlocks Slavery, Displacement, and Purge species rights; rising Xenophobia in a Xenophile empire lowers faction approval and Stability.",
+        "Triggered by alien wars, bombardment, enslaving/purging xenos, or repugnant alien pops; countered by Migration Treaties, Federations, promoting Xenophile, and boosting Governing Ethics Attraction."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to inspect Xenophobe attraction, promote Xenophile, or suppress/embrace the faction.",
+      "edges": [
+        {"to": "xenophile", "type": "opposes", "label": "Opposes Xenophile axis"},
+        {"to": "ethics", "type": "part_of", "label": "Core Ethics axis"},
+        {"to": "ethics_attraction", "type": "driven_by", "label": "Triggered by Xenophobe Attraction"},
+        {"to": "factions", "type": "affects", "label": "Forms Supremacist / Isolationist factions"},
+        {"to": "species_rights", "type": "unlocks", "label": "Unlocks Slavery & Purge rights"},
+        {"to": "stability", "type": "affects", "label": "Unhappy opposing factions lower Stability"},
+        {"to": "diplomacy", "type": "countered_by", "label": "Countered by Migration Treaties & Federations"},
+        {"to": "ideology", "type": "leads_to", "label": "Founds Xenophobe Ideology (Willpower)"}
+      ]
+    },
+    {
+      "id": "xenophile",
+      "title": "Xenophile (Xenophilia)",
+      "category": "species",
+      "aliases": ["xenophile", "xenophilia", "xenophilic", "fanatic xenophile", "rise of xenophilia"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Xenophobe_-_Xenophile",
+      "dlc": [],
+      "summary": "An ethic axis embracing alien cooperation, Trade Value, extra Envoys, and peaceful multi-species diplomacy.",
+      "mechanics": [
+        "Grants +10% / +20% Trade Value and +1 / +2 Envoys while prohibiting Slavery, Purging, and Aggressive First Contact.",
+        "Boosted by Migration Treaties, Commercial Pacts, Federations, and Free alien pops living on your worlds."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to promote Xenophile or check diplomacy demands.",
+      "edges": [
+        {"to": "xenophobe", "type": "opposes", "label": "Opposes Xenophobe axis"},
+        {"to": "ethics", "type": "part_of", "label": "Core Ethics axis"},
+        {"to": "diplomacy", "type": "affects", "label": "Grants extra Envoys & Opinion"},
+        {"to": "trade", "type": "affects", "label": "Boosts empire Trade output"}
+      ]
+    },
+    {
+      "id": "spiritualist",
+      "title": "Spiritualist (Spiritualism)",
+      "category": "species",
+      "aliases": ["spiritualist", "spiritualism", "fanatic spiritualist", "rise of spiritualism"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Materialist_-_Spiritualist",
+      "dlc": [],
+      "summary": "An ethic axis focused on Unity generation, Temple buildings, Edict upkeep reduction, and Psionic / Shroud affinity.",
+      "mechanics": [
+        "Grants +10% / +20% Monthly Unity and -10% / -20% Edict Upkeep, and replaces Holo-Theatres/Administration with Temples.",
+        "Strongly favors Psionic Ascension and dislikes AI Citizen Rights or Full Robotic Workers."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to review Spiritualist faction approval and AI policies.",
+      "edges": [
+        {"to": "materialist", "type": "opposes", "label": "Opposes Materialist axis"},
+        {"to": "ethics", "type": "part_of", "label": "Core Ethics axis"},
+        {"to": "the_shroud", "type": "leads_to", "label": "High affinity for Psionics & The Shroud"},
+        {"to": "edicts", "type": "affects", "label": "Reduces Edict upkeep costs"}
+      ]
+    },
+    {
+      "id": "materialist",
+      "title": "Materialist (Materialism)",
+      "category": "species",
+      "aliases": ["materialist", "materialism", "fanatic materialist", "rise of materialism"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Materialist_-_Spiritualist",
+      "dlc": [],
+      "summary": "An ethic axis dedicated to empirical science, faster Research Speed, lower Robot upkeep, and Cybernetic or Synthetic Ascension.",
+      "mechanics": [
+        "Grants +5% / +10% Research Speed and -10% / -20% Robot Upkeep, and unlocks the Academic Privilege living standard.",
+        "Attracts Pops via Research Agreements, Robotic Pops on planets, and Natural Scientist species traits."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to monitor Technologist faction demands.",
+      "edges": [
+        {"to": "spiritualist", "type": "opposes", "label": "Opposes Spiritualist axis"},
+        {"to": "ethics", "type": "part_of", "label": "Core Ethics axis"},
+        {"to": "technology", "type": "affects", "label": "Boosts Research Speed"},
+        {"to": "machine_traits", "type": "affects", "label": "Synergizes with Robots & Synths"}
+      ]
+    },
+    {
+      "id": "militarist",
+      "title": "Militarist (Militarism)",
+      "category": "species",
+      "aliases": ["militarist", "militarism", "militaristic", "fanatic militarist", "rise of militarism"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Militarist_-_Pacifist",
+      "dlc": [],
+      "summary": "An ethic axis emphasizing martial strength, higher Ship Fire Rate, cheaper Claim Influence costs, and aggressive expansion.",
+      "mechanics": [
+        "Grants +10% / +20% Ship Fire Rate and -10% / -20% Claim Influence Cost.",
+        "Unlocks the No Retreat war doctrine (with Supremacy) and is boosted by active wars, rivalries, and Strong species traits."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to view Imperialist faction demands.",
+      "edges": [
+        {"to": "pacifist", "type": "opposes", "label": "Opposes Pacifist axis"},
+        {"to": "ethics", "type": "part_of", "label": "Core Ethics axis"},
+        {"to": "space_warfare", "type": "affects", "label": "Increases Ship Fire Rate"},
+        {"to": "warfare", "type": "affects", "label": "Reduces Claim Influence cost"}
+      ]
+    },
+    {
+      "id": "pacifist",
+      "title": "Pacifist (Pacifism)",
+      "category": "species",
+      "aliases": ["pacifist", "pacifism", "fanatic pacifist", "rise of pacifism"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Militarist_-_Pacifist",
+      "dlc": [],
+      "summary": "An ethic axis prioritizing internal prosperity, higher Colony Stability, and dramatically lower Empire Size from Pops.",
+      "mechanics": [
+        "Grants +5 / +10 Stability and -15% / -30% Empire Size from Pops while restricting offensive war policies (Liberation or Defensive only).",
+        "Extended periods of peace naturally increase Pacifist Ethics Attraction across your colonies."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to monitor Prosperity faction approval.",
+      "edges": [
+        {"to": "militarist", "type": "opposes", "label": "Opposes Militarist axis"},
+        {"to": "ethics", "type": "part_of", "label": "Core Ethics axis"},
+        {"to": "stability", "type": "affects", "label": "Directly adds Colony Stability"},
+        {"to": "empire_size", "type": "affects", "label": "Slashes Empire Size from Pops"}
+      ]
+    },
+    {
+      "id": "egalitarian",
+      "title": "Egalitarian (Egalitarianism)",
+      "category": "species",
+      "aliases": ["egalitarian", "egalitarianism", "fanatic egalitarian", "rise of egalitarianism"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Authoritarian_-_Egalitarian",
+      "dlc": [],
+      "summary": "An ethic axis championing individual rights, higher Specialist Pop output, stronger Faction Unity, and Democratic/Oligarchic governments.",
+      "mechanics": [
+        "Grants +5% / +10% Specialist Pop Resource Output and +25% / +50% Faction Unity Gain.",
+        "Unlocks Utopian Abundance living standards and forbids Imperial/Dictatorial authority or forced Resettlement (for faction approval)."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to keep the Progressive faction happy.",
+      "edges": [
+        {"to": "authoritarian", "type": "opposes", "label": "Opposes Authoritarian axis"},
+        {"to": "ethics", "type": "part_of", "label": "Core Ethics axis"},
+        {"to": "jobs", "type": "affects", "label": "Boosts Specialist job output"},
+        {"to": "factions", "type": "affects", "label": "Multiplies Faction Unity gain"}
+      ]
+    },
+    {
+      "id": "authoritarian",
+      "title": "Authoritarian (Authoritarianism)",
+      "category": "species",
+      "aliases": ["authoritarian", "authoritarianism", "fanatic authoritarian", "rise of authoritarianism"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Authoritarian_-_Egalitarian",
+      "dlc": [],
+      "summary": "An ethic axis centered on strict hierarchy, bonus Monthly Influence, stronger Worker Pop output, and Stratified Economy.",
+      "mechanics": [
+        "Grants +0.5 / +1.0 Monthly Influence and +5% / +10% Worker Pop Resource Output.",
+        "Unlocks Stratified Economy (high Ruler political power for cheap Stability) and allows Slavery without needing Xenophobe."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to check Totalitarian faction demands.",
+      "edges": [
+        {"to": "egalitarian", "type": "opposes", "label": "Opposes Egalitarian axis"},
+        {"to": "ethics", "type": "part_of", "label": "Core Ethics axis"},
+        {"to": "species_rights", "type": "unlocks", "label": "Unlocks Stratified Economy & Slavery"},
+        {"to": "resources", "type": "affects", "label": "Adds Monthly Influence & Worker output"}
+      ]
+    },
+    {
+      "id": "gestalt_consciousness",
+      "title": "Gestalt Consciousness",
+      "category": "species",
+      "aliases": ["gestalt", "gestalt consciousness", "hive mind", "machine intelligence", "drones"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ethics#Gestalt_Consciousness",
+      "dlc": ["utopia", "synthetic_dawn"],
+      "summary": "A unified collective mind (Hive Mind or Machine Intelligence) that eliminates Consumer Goods, Happiness, and standard Political Factions.",
+      "mechanics": [
+        "Uses Deviancy instead of Crime, Maintenance Drones instead of Entertainers, and skips Consumer Goods entirely.",
+        "Cannot shift into standard ethics; in 4.6 Willpower, Gestalts found a Directive (Machine) or Instinct (Hive) instead of a standard Ideology."
+      ],
+      "in_game_menu": "government",
+      "in_game_action": "Review Gestalt authority, Civics, and Council Nodes in Government (F2).",
+      "edges": [
+        {"to": "ethics", "type": "part_of", "label": "Standalone Gestalt ethic"},
+        {"to": "crime", "type": "affects", "label": "Uses Deviancy instead of Crime"},
+        {"to": "ideology", "type": "leads_to", "label": "Forms Directive / Instinct (Willpower)"}
+      ]
+    },
+    {
+      "id": "ideology",
+      "title": "Ideology (Willpower)",
+      "category": "species",
+      "aliases": ["ideology", "ideologies", "willpower", "ideological reach", "ideological strength", "ideological momentum", "tenets", "galactic halls", "force of will", "absolute ethics"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ideology",
+      "dlc": ["willpower"],
+      "summary": "A Stellaris: Willpower (4.6) soft-power system where Fanatic Factions found galactic Ideologies that spread across borders, unlock Galactic Halls and Tenets, and culminate in Force of Will or Absolute Ethics.",
+      "mechanics": [
+        "Spend 100 Influence + 1,000 Unity after First Contact to advocate for a Fanatic Faction and found your Ideology (Directive/Instinct for Gestalts).",
+        "At 250 / 500 / 750 Strength you unlock Galactic Halls, Ideological Projection, Tenet slots, and (at >75% share) Absolute Ethics.",
+        "Open the Ideology tab in Stellaris Guide (when Willpower DLC is active) to simulate Ethics, Tenets, and 3-slot Hall Chambers."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions / Ideology to advocate, track Strength, and draft Tenets.",
+      "edges": [
+        {"to": "factions", "type": "requires", "label": "Founded from a Fanatic Faction"},
+        {"to": "ethics", "type": "driven_by", "label": "Anchored to a core Ethic"},
+        {"to": "megastructures", "type": "unlocks", "label": "250 Strength unlocks Galactic Halls"},
+        {"to": "ascension_perks", "type": "unlocks", "label": "Unlocks Force of Will crisis perk"}
+      ]
+    },
+    {
+      "id": "leader",
+      "title": "Leader",
+      "category": "leaders",
+      "aliases": ["leader", "leaders", "leader capacity", "leader cap", "leader upkeep", "leader skill"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Leader",
+      "dlc": [],
+      "summary": "Named Commanders, Officials, and Scientists who lead fleets, govern sectors/planets, survey space, and sit on your Empire Council.",
+      "mechanics": [
+        "Each leader class has its own Leader Capacity; exceeding capacity penalizes XP gain and raises Unity upkeep.",
+        "Leaders gain traits as they level up and choose a Veteran Class at level 4 and a Destiny Trait at level 8."
+      ],
+      "in_game_menu": "leaders",
+      "in_game_action": "Open Leaders (F5) to recruit, assign, check Leader Capacity, and pick traits.",
+      "edges": [
+        {"to": "council", "type": "affects", "label": "Leaders fill Empire Council seats"},
+        {"to": "common_leader_traits", "type": "affects", "label": "Traits scale empire & planet bonuses"},
+        {"to": "paragons", "type": "part_of", "label": "Renowned & Legendary Paragons"}
+      ]
+    },
+    {
+      "id": "common_leader_traits",
+      "title": "Common Leader Traits",
+      "category": "leaders",
+      "aliases": ["common leader traits", "leader traits", "veteran traits", "destiny traits", "negative traits"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Common_leader_traits",
+      "dlc": [],
+      "summary": "Shared traits available across multiple Leader classes that affect Lifespan, XP Gain, Upkeep, Council bonuses, or negative quirks.",
+      "mechanics": [
+        "Traits like Charismatic, Resilient, or Eager benefit any class, while negative traits (like Substance Abuser or Arrested Development) can be reduced via traditions.",
+        "Council-tagged traits apply empire-wide only when the leader holds a Council seat."
+      ],
+      "in_game_menu": "leaders",
+      "in_game_action": "Hover a leader's trait icons in Leaders (F5) to check whether a trait is Council-only or Planet/Fleet-only.",
+      "edges": [
+        {"to": "leader", "type": "part_of", "label": "Shared across all Leader classes"},
+        {"to": "council", "type": "affects", "label": "Council traits buff entire empire"}
+      ]
+    },
+    {
+      "id": "commander_traits",
+      "title": "Commander Traits",
+      "category": "leaders",
+      "aliases": ["commander traits", "commander", "commanders", "admiral", "general", "strategist", "commissioner"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Commander_traits",
+      "dlc": [],
+      "summary": "Combat and martial-governance traits for Commanders leading Fleets, Armies, Military Sectors, or the Minister of Defense Council seat.",
+      "mechanics": [
+        "Veteran classes specialize Commanders into Admirals (fleet combat), Generals (ground armies), Strategists (Council naval buffs), or Commissioners (martial law/soldier output).",
+        "Assigning a Commander to a high-crime or rebellious colony reduces Crime and boosts Soldier Stability output."
+      ],
+      "in_game_menu": "leaders",
+      "in_game_action": "Open Leaders (F5) → Commanders to assign Admirals to fleets or Commissioners to unrest worlds.",
+      "edges": [
+        {"to": "leader", "type": "part_of", "label": "Commander leader class"},
+        {"to": "space_warfare", "type": "affects", "label": "Buffs fleet fire rate, range & evasion"},
+        {"to": "land_warfare", "type": "affects", "label": "Boosts Army damage & morale"}
+      ]
+    },
+    {
+      "id": "official_traits",
+      "title": "Official Traits",
+      "category": "leaders",
+      "aliases": ["official traits", "official", "officials", "governor", "delegate", "industrialist", "advisor"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Official_traits",
+      "dlc": [],
+      "summary": "Economic, administrative, and diplomatic traits for Officials governing Sectors/Planets, serving as Delegates in the Galactic Community/Federations, or sitting on the Council.",
+      "mechanics": [
+        "Sector Governors apply half their level bonus to non-capital colonies in the sector and full bonuses to their assigned planet.",
+        "Veteran classes split Officials into Industrialists (alloys/minerals), Delegates (diplomatic weight), Ambassadors, and Advisors."
+      ],
+      "in_game_menu": "leaders",
+      "in_game_action": "Open Leaders (F5) → Officials to assign Governors to your core industrial and trade sectors.",
+      "edges": [
+        {"to": "leader", "type": "part_of", "label": "Official leader class"},
+        {"to": "planetary_management", "type": "affects", "label": "Boosts colony output & lowers Crime"},
+        {"to": "galactic_community", "type": "affects", "label": "Delegates boost Diplomatic Weight"}
+      ]
+    },
+    {
+      "id": "scientist_traits",
+      "title": "Scientist Traits",
+      "category": "leaders",
+      "aliases": ["scientist traits", "scientist", "scientists", "explorer", "scholar", "analyst", "statistician"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Scientist_traits",
+      "dlc": [],
+      "summary": "Exploration and research traits for Scientists piloting Science Ships, assisting Research Worlds, excavating sites, or serving as Head of Research.",
+      "mechanics": [
+        "Veteran classes: Explorer (survey/anomalies), Scholar (dig sites & Astral Rifts), Analyst (planetary research governor), Statistician (Head of Research Council buffs).",
+        "Assigning an Analyst Scientist directly to your main Tech World multiplies planetary Physics, Society, and Engineering output."
+      ],
+      "in_game_menu": "leaders",
+      "in_game_action": "Open Leaders (F5) → Scientists to place Statisticians on the Council and Analysts on Tech Worlds.",
+      "edges": [
+        {"to": "leader", "type": "part_of", "label": "Scientist leader class"},
+        {"to": "technology", "type": "affects", "label": "Increases Research Speed & draw weights"},
+        {"to": "exploration", "type": "affects", "label": "Speeds surveys, anomalies & rifts"}
+      ]
+    },
+    {
+      "id": "paragons",
+      "title": "Paragons",
+      "category": "leaders",
+      "aliases": ["paragon", "paragons", "renowned paragon", "legendary paragon", "galactic paragons", "ideological paragon"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Paragons",
+      "dlc": ["galactic_paragons"],
+      "summary": "Unique storied Renowned and Legendary Leaders with exclusive Destiny traits, custom portraits, and event chains who offer to join matching-ethic empires.",
+      "mechanics": [
+        "Renowned Paragons require matching Ethics (e.g., Xenophile, Militarist) and arrive via mid-game offers; Legendary Paragons (like Keides or Skrand) unlock via special events.",
+        "In 4.6 Willpower, achieving Absolute Ethics draws powerful Ideological Paragons aligned to your doctrine."
+      ],
+      "in_game_menu": "leaders",
+      "in_game_action": "Review recruited Paragons and place their unique Council traits via Leaders (F5) and Government (F2).",
+      "edges": [
+        {"to": "leader", "type": "part_of", "label": "Elite unique Leaders"},
+        {"to": "ethics", "type": "requires", "label": "Renowned Paragons match specific Ethics"},
+        {"to": "ideology", "type": "driven_by", "label": "Absolute Ethics draw Ideological Paragons"}
+      ]
+    },
+    {
+      "id": "empire",
+      "title": "Empire",
+      "category": "governance",
+      "aliases": ["empire", "country", "empire creation", "empire identity"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Empire",
+      "dlc": [],
+      "summary": "A playable or AI interstellar nation defined by its Species, Origin, Ethics, Authority, and Civics.",
+      "mechanics": [
+        "Your empire's identity determines which buildings, policies, traditions, diplomacy options, and victory paths are available.",
+        "Check Empire Size, Unity, Research, and Naval Capacity together to track overall campaign pacing."
+      ],
+      "in_game_menu": "government",
+      "in_game_action": "Open Government (F2) to inspect your Empire summary, Authority, Civics, and modifiers.",
+      "edges": [
+        {"to": "origin", "type": "requires", "label": "Starts with one Origin"},
+        {"to": "government", "type": "part_of", "label": "Structured by Authority & Civics"},
+        {"to": "empire_size", "type": "affects", "label": "Scales tech & tradition costs"}
+      ]
+    },
+    {
+      "id": "origin",
+      "title": "Origin",
+      "category": "governance",
+      "aliases": ["origin", "origins", "starting origin", "prosperous unification", "shattered ring", "void dwellers", "knights of the toxic god", "nomad origin"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Origin",
+      "dlc": [],
+      "summary": "A permanent backstory selected at empire creation that sets your starting homeworld, unique mechanics, technologies, or narrative questline.",
+      "mechanics": [
+        "Unlike Civics, an Origin cannot be changed after game start.",
+        "Origins range from solid economic openers (Prosperous Unification) to playstyle overhauls (Void Dwellers, Broken Shackles, Nomad Arkships)."
+      ],
+      "in_game_menu": "government",
+      "in_game_action": "View your active Origin and its modifiers on the Government (F2) overview tab.",
+      "edges": [
+        {"to": "empire", "type": "part_of", "label": "Defines Empire starting conditions"},
+        {"to": "events", "type": "leads_to", "label": "Drives unique Origin questlines"},
+        {"to": "celestial_body", "type": "affects", "label": "Sets starting Homeworld type"}
+      ]
+    },
+    {
+      "id": "government",
+      "title": "Government (Authority)",
+      "category": "governance",
+      "aliases": ["government", "authority", "democratic", "oligarchic", "dictatorial", "imperial", "corporate", "megacorp", "reform government"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Government",
+      "dlc": [],
+      "summary": "Your empire's ruling structure — Democratic, Oligarchic, Dictatorial, Imperial, Corporate (MegaCorp), Hive Mind, or Machine Intelligence.",
+      "mechanics": [
+        "Authority controls ruler election cadence, automatic pop resettlement, Council agenda speed, and eligible Civics.",
+        "You can Reform Government for Unity (on a 20-year cooldown) to swap Authority or add your 3rd Civic after Galactic Administration."
+      ],
+      "in_game_menu": "government",
+      "in_game_action": "Open Government (F2) → Reform Government to swap Civics or Authority.",
+      "edges": [
+        {"to": "ethics", "type": "requires", "label": "Constrained by governing Ethics"},
+        {"to": "civics", "type": "affects", "label": "Determines eligible Civics"},
+        {"to": "council", "type": "affects", "label": "Shapes Ruler & Council mechanics"}
+      ]
+    },
+    {
+      "id": "civics",
+      "title": "Civics",
+      "category": "governance",
+      "aliases": ["civic", "civics", "third civic", "3rd civic", "civic slot", "meritocracy", "technocracy", "masterful crafters", "fanatic purifiers"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Civics",
+      "dlc": [],
+      "summary": "Specialized institutional traits granting unique buildings, jobs, Council positions, or empire-wide modifiers (2 at start, 3rd unlocked via Galactic Administration).",
+      "mechanics": [
+        "Most Civics can be swapped when reforming government, except permanent 'genocidal' or locked-start civics (like Fanatic Purifiers or Inward Perfection).",
+        "Many Civics add a dedicated Council seat whose bonus scales with the assigned leader's level."
+      ],
+      "in_game_menu": "government",
+      "in_game_action": "Open Government (F2) to inspect active Civics and unlock your 3rd slot after Galactic Administration.",
+      "edges": [
+        {"to": "government", "type": "part_of", "label": "Requires matching Authority"},
+        {"to": "ethics", "type": "requires", "label": "Many Civics require specific Ethics"},
+        {"to": "council", "type": "unlocks", "label": "Unlocks unique Council seats"}
+      ]
+    },
+    {
+      "id": "council",
+      "title": "Council",
+      "category": "governance",
+      "aliases": ["council", "empire council", "council agenda", "agendas", "council legitimacy", "expand the council", "head of research", "minister of defense"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Council",
+      "dlc": [],
+      "summary": "Your empire's executive cabinet (Ruler + Head of Research + Minister of Defense + Minister of State + Civic seats) that applies scaling leader bonuses and launches Council Agendas.",
+      "mechanics": [
+        "Council Agendas build progress over time and can be launched early for Unity to grant guaranteed tech options or 10-year empire buffs.",
+        "Use the Expand the Council agenda to unlock your 4th and 5th Council seats tied to your Civics."
+      ],
+      "in_game_menu": "government",
+      "in_game_action": "Open Government (F2) → Council tab to assign high-level Councilors and queue Agendas.",
+      "edges": [
+        {"to": "leader", "type": "requires", "label": "Staffed by Commanders, Officials & Scientists"},
+        {"to": "civics", "type": "driven_by", "label": "Civics add specialized seats"},
+        {"to": "factions", "type": "affects", "label": "Faction support drives Council Legitimacy"}
+      ]
+    },
+    {
+      "id": "policies",
+      "title": "Policies",
+      "category": "governance",
+      "aliases": ["policy", "policies", "war philosophy", "economic policy", "trade policy", "orbital bombardment policy", "first contact protocol"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Policies",
+      "dlc": [],
+      "summary": "Empire-wide legal stances (Economic focus, Trade Policy, War Philosophy, Artificial Intelligence, First Contact, Resettlement)changeable on a 10-year cooldown.",
+      "mechanics": [
+        "Economic Policy shifts between Civilian (+Consumer Goods / -Alloys), Balanced, and Militarized (+Alloys / -Consumer Goods).",
+        "Trade Policy lets Trade generate Energy, Consumer Goods (Consumer Benefits), or Unity (Marketplace of Ideas)."
+      ],
+      "in_game_menu": "policies",
+      "in_game_action": "Open Government (F2) → Policies (X) to tune Economic, Trade, and Diplomatic stances.",
+      "edges": [
+        {"to": "ethics", "type": "driven_by", "label": "Available stances depend on Ethics"},
+        {"to": "factions", "type": "affects", "label": "Satisfies or angers Faction demands"},
+        {"to": "resources", "type": "affects", "label": "Shifts Alloys, Consumer Goods & Trade"}
+      ]
+    },
+    {
+      "id": "edicts",
+      "title": "Edicts",
+      "category": "governance",
+      "aliases": ["edict", "edicts", "edict fund", "capacity subsidies", "mining subsidies", "fortify the border", "information quarantine"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Edicts",
+      "dlc": [],
+      "summary": "Toggleable empire buffs paid from your free Edict Fund (with excess upkeep paid in Monthly Unity or Strategic Resources).",
+      "mechanics": [
+        "Always fill your free Edict Fund first (e.g., Fortify the Border, Capacity/Mining Subsidies, or Information Quarantine for Governing Ethics Attraction).",
+        "Edict upkeep scales upward with Empire Size, so watch Unity drain if you exceed your Edict Fund."
+      ],
+      "in_game_menu": "edicts",
+      "in_game_action": "Open Government (F2) → Edicts (C) to toggle buffs up to your free Edict Fund.",
+      "edges": [
+        {"to": "empire_size", "type": "driven_by", "label": "Upkeep scales with Empire Size"},
+        {"to": "ambition", "type": "part_of", "label": "Unity Ambitions are late-game Edicts"},
+        {"to": "resources", "type": "affects", "label": "Subsidies boost Energy/Minerals/Alloys"}
+      ]
+    },
+    {
+      "id": "factions",
+      "title": "Factions",
+      "category": "governance",
+      "aliases": ["faction", "factions", "political factions", "faction approval", "promote faction", "suppress faction", "embrace faction", "fanatic faction"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Factions",
+      "dlc": [],
+      "summary": "Internal political parties formed by Individualist Pops sharing an Ethic; high Approval grants Unity and Pop Happiness, while unhappy Factions drag down Stability.",
+      "mechanics": [
+        "Hover each faction's issues list to see which Policies or diplomatic treaties raise or lower Approval.",
+        "Promoting a faction boosts its Ethics Attraction; Embracing a faction (≥20% support) shifts your empire's Governing Ethics.",
+        "In 4.6 Willpower, high-support Fanatic Factions yield +50% output bonuses and can be advocated to found an Ideology."
+      ],
+      "in_game_menu": "society_management",
+      "in_game_action": "Open Society Management (F3) → Factions to inspect issues, promote/suppress, or embrace.",
+      "edges": [
+        {"to": "ethics", "type": "driven_by", "label": "One Faction family per Ethic"},
+        {"to": "ethics_attraction", "type": "driven_by", "label": "Pop Attraction determines membership"},
+        {"to": "stability", "type": "affects", "label": "Faction approval drives Pop Happiness & Stability"},
+        {"to": "ideology", "type": "unlocks", "label": "Fanatic Factions found Ideologies (4.6)"},
+        {"to": "policies", "type": "driven_by", "label": "Approval reacts to active Policies"}
+      ]
+    },
+    {
+      "id": "traditions",
+      "title": "Traditions",
+      "category": "governance",
+      "aliases": ["tradition", "traditions", "tradition tree", "tradition trees", "unity traditions", "prosperity", "discovery", "supremacy", "expansion"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Traditions",
+      "dlc": [],
+      "summary": "Seven unlockable Unity progression trees (5 picks + Adoption & Finisher bonuses each) that shape your empire's economy, warfare, diplomacy, and Ascension Path.",
+      "mechanics": [
+        "Finishing each Tradition tree unlocks one Ascension Perk slot (up to 7 from Traditions + 1 from Ascension Theory tech = 8 total).",
+        "Always reserve an open Tradition tree slot before your 7th pick so you can adopt your chosen Ascension Path tree."
+      ],
+      "in_game_menu": "traditions",
+      "in_game_action": "Open Society Management (F3) → Traditions to adopt trees and unlock perks with Unity.",
+      "edges": [
+        {"to": "ascension_perks", "type": "unlocks", "label": "Each finished tree grants 1 Perk slot"},
+        {"to": "empire_size", "type": "driven_by", "label": "Unity cost scales with Empire Size"},
+        {"to": "resources", "type": "requires", "label": "Purchased with Monthly Unity"}
+      ]
+    },
+    {
+      "id": "ascension_perks",
+      "title": "Ascension Perks",
+      "category": "governance",
+      "aliases": ["ascension perk", "ascension perks", "ascension path", "ascension paths", "psionic ascension", "synthetic ascension", "cybernetic ascension", "genetic ascension", "cosmogenesis", "galactic nemesis", "force of will"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ascension_perks",
+      "dlc": [],
+      "summary": "Eight milestone empire powers unlocked by completing Tradition trees, including your major Ascension Path (Psionic, Cybernetic, Synthetic, Genetic/Biomorphosis) and Player Crisis paths.",
+      "mechanics": [
+        "Early staples include Technological Ascendancy, One Vision, Imperial Prerogative, and Executive Vigor.",
+        "Mid-game slots commit to an Ascension Path or major build enablers (Arcology Project, Galactic Wonders, Master Builders, or Force of Will in 4.6)."
+      ],
+      "in_game_menu": "traditions",
+      "in_game_action": "Open Society Management (F3) → Traditions → Ascension Perks panel to spend open perk slots.",
+      "edges": [
+        {"to": "traditions", "type": "requires", "label": "Unlocked by finishing Tradition trees"},
+        {"to": "megastructures", "type": "unlocks", "label": "Galactic Wonders unlocks Mega-projects"},
+        {"to": "crisis", "type": "leads_to", "label": "Crisis perks launch Player Crisis paths"},
+        {"to": "the_shroud", "type": "unlocks", "label": "Mind over Matter unlocks The Shroud"}
+      ]
+    },
+    {
+      "id": "ambition",
+      "title": "Unity Ambitions",
+      "category": "governance",
+      "aliases": ["ambition", "ambitions", "unity ambition", "unity ambitions", "will to power", "architectural renaissance", "scientific revolution", "a grand fleet"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ambition",
+      "dlc": ["apocalypse"],
+      "summary": "Powerful late-game Unity Edicts unlocked by the Ascension Theory Society technology once your Tradition trees are nearly complete.",
+      "mechanics": [
+        "Provides massive empire multipliers such as Will to Power (+5 Influence), Architectural Renaissance (+50% Megastructure speed & +1 build capacity), and A Grand Fleet (+20% Naval Capacity).",
+        "Uses your Monthly Unity surplus productively in the late game after all 7 Tradition trees are finished."
+      ],
+      "in_game_menu": "edicts",
+      "in_game_action": "After researching Ascension Theory, toggle Unity Ambitions in Government (F2) → Edicts (C).",
+      "edges": [
+        {"to": "edicts", "type": "part_of", "label": "Late-game tier of Edicts"},
+        {"to": "society_research", "type": "requires", "label": "Requires Ascension Theory tech"},
+        {"to": "megastructures", "type": "affects", "label": "Architectural Renaissance speeds Megas"}
+      ]
+    },
+    {
+      "id": "situations",
+      "title": "Situations",
+      "category": "governance",
+      "aliases": ["situation", "situations", "resource deficit situation", "colony revolt situation", "revolt", "rebellion", "bankruptcy"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Situations",
+      "dlc": [],
+      "summary": "Dynamic multi-stage empire crises or opportunities tracked on a progress bar with selectable Approaches — covering Resource Shortages, Planetary Revolts, and Ascension quests.",
+      "mechanics": [
+        "Running out of a resource triggers a Shortage Situation that imposes escalating penalties until you restore positive net flow or buy stock.",
+        "A colony staying below 25% Stability can trigger a Planetary Revolt Situation; raise Stability immediately via Amenities, Martial Law, or Luxury Housing to reverse progress."
+      ],
+      "in_game_menu": "situation_log",
+      "in_game_action": "Open Situation Log (F1) → Situations to pick an Approach and monitor progress direction.",
+      "edges": [
+        {"to": "stability", "type": "driven_by", "label": "Low Stability (<25%) triggers Revolt"},
+        {"to": "resources", "type": "driven_by", "label": "Zero stock triggers Deficit Situations"},
+        {"to": "events", "type": "leads_to", "label": "Stages fire escalating Events"}
+      ]
+    },
+    {
+      "id": "resources",
+      "title": "Resources",
+      "category": "economy",
+      "aliases": ["resource", "resources", "energy", "minerals", "food", "consumer goods", "alloys", "unity", "influence", "strategic resources", "volatile motes", "exotic gases", "rare crystals"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Resources",
+      "dlc": [],
+      "summary": "Basic (Energy, Minerals, Food), Advanced (Alloys, Consumer Goods), Abstract (Unity, Influence, Research, Trade), and Strategic (Motes, Gases, Crystals, Dark Matter) resources powering every action.",
+      "mechanics": [
+        "Basic resources feed upkeep and industrial conversion; Minerals convert into Alloys (fleets/starbases) and Consumer Goods (researchers/pop upkeep).",
+        "Deficits drain stockpile and trigger severe Shortage Situations once stock hits zero."
+      ],
+      "in_game_menu": "market",
+      "in_game_action": "Use Left Sidebar → Market for short-term gap trades while fixing root district/job balance.",
+      "edges": [
+        {"to": "jobs", "type": "driven_by", "label": "Produced by Pops working Jobs"},
+        {"to": "situations", "type": "leads_to", "label": "Depleted stock causes Shortages"},
+        {"to": "trade", "type": "affects", "label": "Bought & sold via Galactic Market"}
+      ]
+    },
+    {
+      "id": "planetary_management",
+      "title": "Planetary Management",
+      "category": "economy",
+      "aliases": ["planetary management", "colony management", "manage planets", "housing", "unemployment", "planetary automation"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Planetary_management",
+      "dlc": [],
+      "summary": "Balancing Districts, Buildings, Housing, Amenities, Crime, and Stability on each colony so Pops work high-efficiency specialized Jobs.",
+      "mechanics": [
+        "Avoid overbuilding empty Districts/Buildings early — they cost Energy upkeep even when nobody works the jobs.",
+        "Specialize each planet around one main role (Mining, Generator, Forge, Factory, Tech, Unity) and match its Colony Designation."
+      ],
+      "in_game_menu": "planets_sectors",
+      "in_game_action": "Open Colonies & Sectors (F7) or click any planet in the Outliner to balance Jobs and Stability.",
+      "edges": [
+        {"to": "stability", "type": "affects", "label": "Stability multiplies all planetary output"},
+        {"to": "amenities", "type": "affects", "label": "Positive Amenities raise Happiness"},
+        {"to": "districts", "type": "part_of", "label": "Districts create Housing & base Jobs"},
+        {"to": "designation", "type": "affects", "label": "Designation focuses colony bonuses"}
+      ]
+    },
+    {
+      "id": "stability",
+      "title": "Stability",
+      "category": "economy",
+      "aliases": ["stability", "low stability", "unstable", "unstable colony", "colony stability", "happiness"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Planetary_management#Stability",
+      "dlc": [],
+      "summary": "A 0–100 colony health score driven by Pop Happiness, Amenities, Housing, Crime, and Faction Approval; scales all planetary resource output and governs Revolt risk.",
+      "mechanics": [
+        "Above 50 Stability gives up to +30% all Job Output and Trade; below 50 penalizes output sharply; below 25 risks a Planetary Revolt Situation.",
+        "Fix low Stability by fixing Amenities deficits (Holo-Theatres / Maintenance Depots), lowering Crime, improving Faction Approval, or distributing Luxury Goods."
+      ],
+      "in_game_menu": "planet_surface",
+      "in_game_action": "Open the colony → Surface (Z) and hover the Stability number to see exact Happiness and modifier contributors.",
+      "edges": [
+        {"to": "amenities", "type": "driven_by", "label": "Amenity deficits slash Pop Happiness"},
+        {"to": "factions", "type": "driven_by", "label": "Unhappy Factions lower Pop Happiness"},
+        {"to": "crime", "type": "countered_by", "label": "High Crime reduces Stability"},
+        {"to": "situations", "type": "leads_to", "label": "Below 25 Stability triggers Revolt"},
+        {"to": "planetary_management", "type": "part_of", "label": "Core colony KPI"}
+      ]
+    },
+    {
+      "id": "amenities",
+      "title": "Amenities",
+      "category": "economy",
+      "aliases": ["amenities", "amenity", "free amenities", "holo-theatres", "holo theatres", "entertainers", "maintenance drones"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Planetary_management#Amenities",
+      "dlc": [],
+      "summary": "Local colony services (supplied by Entertainers, Clerks, Medical Workers, or Maintenance Drones) that keep Pop Happiness high and Stability positive.",
+      "mechanics": [
+        "Negative Amenities apply up to a -50% Happiness penalty (or direct Stability penalty for Gestalts).",
+        "Holo-Theatres (Individualists) and Maintenance Depots / Hive Warrens (Gestalts) are the most job-efficient fix."
+      ],
+      "in_game_menu": "planet_buildings",
+      "in_game_action": "Open the colony → Surface (Z) → Buildings to add Holo-Theatres (or Maintenance Depot for Machines).",
+      "edges": [
+        {"to": "stability", "type": "affects", "label": "Directly raises Happiness & Stability"},
+        {"to": "common_buildings", "type": "driven_by", "label": "Supplied by Holo-Theatres / Depots"},
+        {"to": "planetary_management", "type": "part_of", "label": "Core colony balance stat"}
+      ]
+    },
+    {
+      "id": "crime",
+      "title": "Crime & Deviancy",
+      "category": "economy",
+      "aliases": ["crime", "deviancy", "criminals", "enforcers", "precinct houses", "hunter-seeker drones", "crime lord deal"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Planetary_management#Crime_and_Deviancy",
+      "dlc": [],
+      "summary": "Planetary lawlessness (Deviancy for Gestalts) generated by Pops — especially unhappy Pops — that spawns Criminal jobs and Stability-draining events above 30%.",
+      "mechanics": [
+        "Below 30% Crime has almost no harmful events; above 30% spawns Criminal underworld events and siphons Trade/output.",
+        "Counter high Crime by fixing Happiness/Amenities first, assigning a Governor, or building Precinct Houses / Sentinel Posts (and checking for Criminal Syndicate branch offices)."
+      ],
+      "in_game_menu": "planet_buildings",
+      "in_game_action": "Open the colony → Surface (Z) to check Crime % and build Precinct Houses if Crime exceeds 30%.",
+      "edges": [
+        {"to": "stability", "type": "affects", "label": "High Crime degrades Stability"},
+        {"to": "common_buildings", "type": "countered_by", "label": "Suppressed by Precinct Houses"},
+        {"to": "holdings", "type": "driven_by", "label": "Criminal Branch Offices inject Crime"},
+        {"to": "planetary_management", "type": "part_of", "label": "Core colony upkeep metric"}
+      ]
+    },
+    {
+      "id": "empire_size",
+      "title": "Empire Size",
+      "category": "economy",
+      "aliases": ["empire size", "empire sprawl", "sprawl", "admin cap", "tech cost penalty", "tradition cost penalty"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Empire#Empire_size",
+      "dlc": [],
+      "summary": "A measure of your empire's footprint (Systems, Colonies, Districts, and Pops); every point above 100 increases Technology cost, Tradition cost, and Edict upkeep.",
+      "mechanics": [
+        "Never stop expanding just to stay under 100 — out-scaling Empire Size with strong Tech and Unity worlds is normal.",
+        "Reduce Empire Size via Planetary Ascension, Imperial Prerogative, Pacifist/Beacon of Liberty/Sovereign Guardianship, and Harmony/Domination traditions."
+      ],
+      "in_game_menu": "government",
+      "in_game_action": "Hover the Empire Size icon on the top bar to see the exact breakdown from Pops, Colonies, Systems, and Districts.",
+      "edges": [
+        {"to": "technology", "type": "affects", "label": "Increases Tech research costs above 100"},
+        {"to": "traditions", "type": "affects", "label": "Increases Tradition Unity costs"},
+        {"to": "edicts", "type": "affects", "label": "Increases Edict upkeep costs"},
+        {"to": "population", "type": "driven_by", "label": "Pops & Colonies are main drivers"},
+        {"to": "pacifist", "type": "countered_by", "label": "Reduced by Pacifist & Ascension tiers"}
+      ]
+    },
+    {
+      "id": "districts",
+      "title": "Districts",
+      "category": "economy",
+      "aliases": ["district", "districts", "city district", "industrial district", "generator district", "mining district", "agriculture district", "arcology"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Districts",
+      "dlc": [],
+      "summary": "Large-scale planetary zones providing Housing and core resource jobs (City, Industrial, Generator, Mining, Agriculture, or specialized Habitat/Ring/Arcology districts).",
+      "mechanics": [
+        "Total Districts are capped by Planet Size; Generator, Mining, and Agriculture caps are further bounded by Planetary Features.",
+        "City Districts add Housing and unlock Building slots; Industrial Districts produce Alloys and/or Consumer Goods depending on Colony Designation."
+      ],
+      "in_game_menu": "planet_districts",
+      "in_game_action": "Open a colony → Surface (Z) → Districts to build specialized zones as Pops become available.",
+      "edges": [
+        {"to": "planetary_features", "type": "requires", "label": "Resource caps set by Features"},
+        {"to": "jobs", "type": "unlocks", "label": "Creates Worker & Specialist Jobs"},
+        {"to": "designation", "type": "affects", "label": "Forge/Factory Designation shifts Industrial jobs"},
+        {"to": "empire_size", "type": "affects", "label": "Each built District adds Empire Size"}
+      ]
+    },
+    {
+      "id": "jobs",
+      "title": "Jobs",
+      "category": "economy",
+      "aliases": ["job", "jobs", "strata", "rulers", "specialists", "workers", "menial drones", "complex drones", "job priority"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Jobs",
+      "dlc": [],
+      "summary": "Work slots created by Districts and Buildings, grouped into Ruler, Specialist, and Worker strata (or Complex and Menial Drones for Gestalts).",
+      "mechanics": [
+        "Pops automatically promote upward to fill open Specialist jobs — building too many labs or foundries too fast can drain your Worker mineral/energy base.",
+        "Use job priority or limit sliders on the Population tab when a colony suffers an urgent Energy, Food, or Amenities deficit."
+      ],
+      "in_game_menu": "planet_population",
+      "in_game_action": "Open a colony → Population (X) to prioritize or cap specific jobs.",
+      "edges": [
+        {"to": "population", "type": "requires", "label": "Filled by available Pops"},
+        {"to": "districts", "type": "driven_by", "label": "Created by Districts & Buildings"},
+        {"to": "resources", "type": "affects", "label": "Generates almost all empire resources"}
+      ]
+    },
+    {
+      "id": "designation",
+      "title": "Colony Designation",
+      "category": "economy",
+      "aliases": ["designation", "designations", "colony designation", "forge world", "factory world", "tech world", "mining world", "planetary ascension"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Designation",
+      "dlc": [],
+      "summary": "A manual or automatic specialization tag on each colony that boosts output or lowers upkeep for one job type (and shifts Industrial Districts between Alloys and Consumer Goods).",
+      "mechanics": [
+        "Always set Designations manually instead of leaving them on Auto once a colony has a clear role.",
+        "Planetary Ascension tiers spend Unity to amplify a colony's Designation bonus and cut its Empire Size contribution."
+      ],
+      "in_game_menu": "planet_surface",
+      "in_game_action": "Open a colony → Surface (Z) → click the Colony Designation icon to lock its specialty or Ascend.",
+      "edges": [
+        {"to": "planetary_management", "type": "part_of", "label": "Core specialization lever"},
+        {"to": "districts", "type": "affects", "label": "Forge/Factory splits Industrial jobs"},
+        {"to": "empire_size", "type": "countered_by", "label": "Planetary Ascension cuts colony size"}
+      ]
+    },
+    {
+      "id": "trade",
+      "title": "Trade",
+      "category": "economy",
+      "aliases": ["trade", "trade value", "galactic market", "commercial pact", "clerks", "traders", "logistics", "trade policy"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Trade",
+      "dlc": [],
+      "summary": "Commercial output generated by Traders, Merchants, Clerks, and Living Standards that fuels logistics, market transactions, and Trade Policy conversions into Energy, Consumer Goods, or Unity.",
+      "mechanics": [
+        "Joining a Trade League Federation or picking Mercantile traditions unlocks stronger Trade Policies (Consumer Benefits / Marketplace of Ideas).",
+        "Use Monthly Market Trades for small shortfalls, keeping volumes modest to avoid spiking Market prices."
+      ],
+      "in_game_menu": "market",
+      "in_game_action": "Open Left Sidebar → Market to configure monthly trades, and Policies (X) to pick your Trade Policy.",
+      "edges": [
+        {"to": "policies", "type": "driven_by", "label": "Converted by active Trade Policy"},
+        {"to": "resources", "type": "affects", "label": "Supplies Energy, CG, or Unity"},
+        {"to": "xenophile", "type": "driven_by", "label": "Boosted by Xenophile & Mercantile"}
+      ]
+    },
+    {
+      "id": "megastructures",
+      "title": "Megastructures",
+      "category": "economy",
+      "aliases": ["megastructure", "megastructures", "dyson sphere", "dyson swarm", "arc furnace", "matter decompressor", "science nexus", "mega shipyard", "sentry array", "orbital ring", "hyper relay", "gateway", "galactic hall"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Megastructures",
+      "dlc": ["utopia"],
+      "summary": "System-scale engineering marvels (Arc Furnaces, Dyson Swarms/Spheres, Matter Decompressors, Mega Shipyards, Ring Worlds, Orbital Rings, Galactic Halls) built with Alloys.",
+      "mechanics": [
+        "Early-mid mini-megas (Arc Furnaces, Dyson Swarms, Hyper Relays, Orbital Rings) come online long before Mega-Engineering.",
+        "Mega-Engineering (Tier 5 Engineering) unlocks full Megastructures and repairing ruined ones; Master Builders + Architectural Renaissance double build speed."
+      ],
+      "in_game_menu": "technology",
+      "in_game_action": "Select a Construction Ship in an owned system to build available Megastructures once researched.",
+      "edges": [
+        {"to": "engineering_research", "type": "requires", "label": "Core Megas require Mega-Engineering"},
+        {"to": "ascension_perks", "type": "requires", "label": "Galactic Wonders unlocks top-tier Megas"},
+        {"to": "resources", "type": "affects", "label": "Generates massive late-game output"},
+        {"to": "ideology", "type": "driven_by", "label": "250 Strength unlocks Galactic Halls (4.6)"}
+      ]
+    },
+    {
+      "id": "waystation",
+      "title": "Waystation (Nomads)",
+      "category": "economy",
+      "aliases": ["waystation", "waystations", "wayline", "waylines", "nomad waystation"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Waystation",
+      "dlc": ["nomads"],
+      "summary": "Deployable orbital logistics hubs used by Nomad Arkship empires (4.5+) to anchor Waylines, harvest local system deposits, and resupply moving Arkships.",
+      "mechanics": [
+        "Unlike settled empires that expand through fixed colonies, Nomads chain Waystations along strategic systems to sustain Operational Reserves.",
+        "Build Waystations in rich resource systems along your planned migration corridor."
+      ],
+      "in_game_menu": "outliner_fleet",
+      "in_game_action": "Select your Arkship in the Outliner to deploy Waystations and chart Waylines.",
+      "edges": [
+        {"to": "arkship", "type": "requires", "label": "Deployed & used by Nomad Arkships"},
+        {"to": "resources", "type": "affects", "label": "Harvests system deposits & reserves"}
+      ]
+    },
+    {
+      "id": "capital_buildings",
+      "title": "Capital Buildings",
+      "category": "buildings",
+      "aliases": ["capital building", "capital buildings", "planetary administration", "planetary capital", "system capital-complex"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Capital_buildings",
+      "dlc": [],
+      "summary": "The central administrative building on every colony that upgrades at pop milestones (10, 25, 50 pops) to unlock Ruler jobs, Amenities, and higher-tier specialty buildings.",
+      "mechanics": [
+        "Upgrading from Reassembled Ship Shelter to Planetary Administration removes the early colony pop-growth penalty and unlocks upgraded factories/labs.",
+        "Higher Capital tiers require Colonial Centralization and Galactic Administration (Society) technologies."
+      ],
+      "in_game_menu": "planet_buildings",
+      "in_game_action": "Upgrade the top-left Capital slot on a colony's Surface (Z) tab as soon as pop thresholds are reached.",
+      "edges": [
+        {"to": "planet_unique", "type": "unlocks", "label": "Unlocks upgraded Planet-Unique buildings"},
+        {"to": "society_research", "type": "requires", "label": "Tiers unlocked via Society techs"},
+        {"to": "planetary_management", "type": "part_of", "label": "Core anchor of every colony"}
+      ]
+    },
+    {
+      "id": "common_buildings",
+      "title": "Common Buildings",
+      "category": "buildings",
+      "aliases": ["common buildings", "common building", "research labs", "holo-theatres", "precinct houses", "administrative offices", "fortress", "stronghold"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Common_buildings",
+      "dlc": [],
+      "summary": "Repeatable planetary structures such as Research Labs, Holo-Theatres, Temples, Precinct Houses, Strongholds, and Commercial Zones.",
+      "mechanics": [
+        "Tier 2 and Tier 3 upgrades pack more jobs into one slot at the cost of Strategic Resource upkeep (Exotic Gases, Volatile Motes, Rare Crystals).",
+        "Fortresses provide Naval Capacity and FTL Inhibitors to lock down chokepoint systems."
+      ],
+      "in_game_menu": "planet_buildings",
+      "in_game_action": "Open a colony → Surface (Z) → Buildings to add Labs, Holo-Theatres, Precincts, or Strongholds.",
+      "edges": [
+        {"to": "jobs", "type": "unlocks", "label": "Adds Specialist & Defense jobs"},
+        {"to": "amenities", "type": "affects", "label": "Holo-Theatres & Depots supply Amenities"},
+        {"to": "crime", "type": "countered_by", "label": "Precinct Houses suppress Crime"}
+      ]
+    },
+    {
+      "id": "planet_unique",
+      "title": "Planet-Unique Buildings",
+      "category": "buildings",
+      "aliases": ["planet unique", "planet-unique", "planet unique buildings", "energy grid", "mineral purification", "alloy foundry", "civilian industries", "research institute", "robot assembly"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Planet_unique",
+      "dlc": [],
+      "summary": "Limit-one-per-planet multiplier buildings (Energy Grid, Mineral Purification Plant, Alloy Mega-Forges, Robot Assembly, Gene Clinics, Autochthon Monument).",
+      "mechanics": [
+        "Resource booster buildings add flat base output AND percentage multipliers to every matching worker/specialist on that world — prioritize them on specialized colonies.",
+        "Robot Assembly Plants and Clone Vats accelerate planetary Pop Growth across your whole empire."
+      ],
+      "in_game_menu": "planet_buildings",
+      "in_game_action": "Place matching booster buildings (e.g., Mineral Purification on Mining Worlds) in Surface (Z) → Buildings.",
+      "edges": [
+        {"to": "capital_buildings", "type": "requires", "label": "Upgrades require higher Capital tier"},
+        {"to": "designation", "type": "affects", "label": "Multiplies specialized colony output"},
+        {"to": "population", "type": "affects", "label": "Assembly/Clone buildings grow Pops"}
+      ]
+    },
+    {
+      "id": "empire_unique",
+      "title": "Empire-Unique Buildings",
+      "category": "buildings",
+      "aliases": ["empire unique", "empire-unique", "empire unique buildings", "ministry of production", "galactic stock exchange", "embassy complex", "noble estates", "psi corps"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Empire_unique",
+      "dlc": [],
+      "summary": "Rare limit-one-per-empire structures (such as Research Institute, Ministry of Production, Galactic Stock Exchange, or Embassy Complex) placed on your strongest world.",
+      "mechanics": [
+        "Place empire-unique structures on your highest-output capital or specialized Ecumenopolis/Tech World to maximize their local + empire bonuses.",
+        "Some require specific Traditions, Ethics, or Galactic Community resolutions."
+      ],
+      "in_game_menu": "planet_buildings",
+      "in_game_action": "Build empire-unique structures on your capital or top specialized world via Surface (Z) → Buildings.",
+      "edges": [
+        {"to": "capital_buildings", "type": "requires", "label": "Typically needs Planetary Capital+"},
+        {"to": "stat_modifiers", "type": "affects", "label": "Provides high-impact empire buffs"}
+      ]
+    },
+    {
+      "id": "holdings",
+      "title": "Holdings",
+      "category": "buildings",
+      "aliases": ["holding", "holdings", "overlord holdings", "branch office", "branch offices", "criminal branch office", "ministry of truth", "aid agency"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Holdings",
+      "dlc": ["overlord", "megacorp"],
+      "summary": "Special buildings constructed by an Overlord, MegaCorp (Branch Office), or Federation/Galactic Custodian on another empire's planets.",
+      "mechanics": [
+        "Overlord Holdings (negotiated in Subject Agreements) extract Influence, Research, Naval Cap, or Unity — high extraction can lower Subject Loyalty.",
+        "MegaCorp Branch Offices generate Energy and Trade from Commercial Pacts; Criminal Syndicates build illicit holdings that spike Crime unless removed by Expropriation war or 0% Crime shutdown."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Inspect foreign planets' Holdings tab or negotiate Overlord Holdings in Subject Agreements.",
+      "edges": [
+        {"to": "subject_empires", "type": "driven_by", "label": "Overlord Holdings set in Subject Agreements"},
+        {"to": "crime", "type": "affects", "label": "Criminal Branch Offices raise Crime"},
+        {"to": "contracts", "type": "requires", "label": "Subject Agreements cap Holding slots"}
+      ]
+    },
+    {
+      "id": "ship",
+      "title": "Ship",
+      "category": "ships",
+      "aliases": ["ship", "ships", "hull", "corvette", "frigate", "destroyer", "cruiser", "battleship", "titan", "juggernaut", "colossus", "naval capacity"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ship",
+      "dlc": [],
+      "summary": "Civilian vessels (Science, Construction, Colony) and military hulls (Corvette, Frigate, Destroyer, Cruiser, Battleship, Titan, Juggernaut, Colossus) built at Shipyards.",
+      "mechanics": [
+        "Naval Capacity sets your soft fleet cap; exceeding it multiplies Ship Upkeep proportionally (expand Naval Cap via Anchorages and Fortress worlds).",
+        "Mid-to-late game fleets favor Disruptor Corvettes/Cruisers, Missile/Carrier Cruisers, and Arc Emitter Battleships depending on enemy defenses."
+      ],
+      "in_game_menu": "fleet_manager",
+      "in_game_action": "Open Fleet Management (F9) to manage fleet templates, reinforce ships, and check Naval Capacity.",
+      "edges": [
+        {"to": "ship_designer", "type": "driven_by", "label": "Customized in Ship Designer"},
+        {"to": "space_warfare", "type": "affects", "label": "Forms combat fleets"},
+        {"to": "engineering_research", "type": "requires", "label": "Larger hulls unlock in Engineering"}
+      ]
+    },
+    {
+      "id": "arkship",
+      "title": "Arkship (Nomads)",
+      "category": "ships",
+      "aliases": ["arkship", "arkships", "nomad arkship", "nomads", "mobile colony"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Arkship",
+      "dlc": ["nomads"],
+      "summary": "Massive mobile colony-flagships used by Nomad empires (4.5+) that carry Pops, Districts, and shipyards across the galaxy instead of relying on fixed worlds.",
+      "mechanics": [
+        "Arkships house your population and production modules while moving along Waylines between Waystations.",
+        "Protect Arkships carefully during wars and maintain Operational Reserves so fleet logistics never stall."
+      ],
+      "in_game_menu": "outliner_fleet",
+      "in_game_action": "Select your Arkship in the Outliner to manage modules, Waystations, and movement.",
+      "edges": [
+        {"to": "waystation", "type": "affects", "label": "Resupplies along Waystations"},
+        {"to": "ship", "type": "part_of", "label": "Nomad flagship hull class"},
+        {"to": "origin", "type": "requires", "label": "Requires Nomad gameplay/origin"}
+      ]
+    },
+    {
+      "id": "ship_designer",
+      "title": "Ship Designer",
+      "category": "ships",
+      "aliases": ["ship designer", "ship loadout", "ship design", "auto-generated designs", "retrofit", "refit ships"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Ship_designer",
+      "dlc": [],
+      "summary": "The workshop where you assemble custom Ship hulls, Combat Computers, Weapons, Shields, Armor, and Auxiliary modules to counter specific rivals or Crises.",
+      "mechanics": [
+        "Turn off Auto-Generate Designs once you understand counters — custom designs beat auto-designs dramatically in combat.",
+        "Always check Power balance, Combat Computer range (Swarm, Picket, Line, Artillery, Carrier), and refit fleets at Shipyards after saving changes."
+      ],
+      "in_game_menu": "ship_designer",
+      "in_game_action": "Open Fleet Management (F9) → Ship Designer to build counter-loadouts and upgrade designs.",
+      "edges": [
+        {"to": "core_components", "type": "part_of", "label": "Equips Reactors, Drives & Computers"},
+        {"to": "weapon_components", "type": "part_of", "label": "Equips Guns, Missiles & Hangars"},
+        {"to": "utility_components", "type": "part_of", "label": "Equips Armor, Shields & Auxiliaries"},
+        {"to": "space_warfare", "type": "affects", "label": "Hard-counters rival & Crisis fleets"}
+      ]
+    },
+    {
+      "id": "core_components",
+      "title": "Core Components",
+      "category": "ships",
+      "aliases": ["core components", "reactor", "thrusters", "sensors", "combat computer", "hyperdrive"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Core_components",
+      "dlc": [],
+      "summary": "Mandatory ship systems on the right side of Ship Designer: Reactor, Hyperdrive, Thrusters, Sensors, and Combat Computer.",
+      "mechanics": [
+        "Reactors supply Power (surplus power adds minor Speed, Evasion, and Weapon Damage); Thrusters boost Sublight Speed and Evasion.",
+        "Combat Computers dictate engagement range and tactics (e.g., Carrier/Artillery kiting vs Swarm brawling); Sapient Combat Computers are a Dangerous Tech."
+      ],
+      "in_game_menu": "ship_designer",
+      "in_game_action": "Check Core Components in Ship Designer to match Combat Computer range with your weapons.",
+      "edges": [
+        {"to": "ship_designer", "type": "part_of", "label": "Mandatory right-bar ship slots"},
+        {"to": "ftl", "type": "affects", "label": "Hyperdrive governs FTL speed"},
+        {"to": "physics_research", "type": "requires", "label": "Reactors, Sensors & Computers in Physics"}
+      ]
+    },
+    {
+      "id": "weapon_components",
+      "title": "Weapon Components",
+      "category": "ships",
+      "aliases": ["weapon components", "weapons", "lasers", "kinetics", "missiles", "torpedoes", "disruptors", "strike craft", "point defense", "arc emitter"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Weapon_components",
+      "dlc": [],
+      "summary": "Offensive ship armaments across Energy (anti-armor), Kinetic (anti-shield), Explosive (missiles/torpedoes), Bypass (Disruptors/Arc Emitters), Strike Craft, and Point-Defense.",
+      "mechanics": [
+        "Never mix Shield-bypass weapons (Missiles, Disruptors, Arc Emitters) with non-bypass weapons on the same fleet — focus damage through one layer.",
+        "Torpedoes deal multiplied damage to large hulls (Battleships/Starbases/Guardians); Flak counters Strike Craft while Point-Defense counters Missiles."
+      ],
+      "in_game_menu": "ship_designer",
+      "in_game_action": "Match Weapon Components in Ship Designer to enemy Intel or Crisis weaknesses.",
+      "edges": [
+        {"to": "ship_designer", "type": "part_of", "label": "Weapon slots in Ship Designer"},
+        {"to": "utility_components", "type": "opposes", "label": "Rock-paper-scissors vs Armor/Shields"},
+        {"to": "space_warfare", "type": "affects", "label": "Determines combat lethality"}
+      ]
+    },
+    {
+      "id": "utility_components",
+      "title": "Utility Components",
+      "category": "ships",
+      "aliases": ["utility components", "armor", "shields", "crystal hull", "afterburners", "shield hardening", "armor hardening", "regenerative hull"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Utility_components",
+      "dlc": [],
+      "summary": "Defensive and Auxiliary ship modules — Shields, Armor, Hull Plating, Afterburners, Shield/Armor Hardening, and Auxiliary Fire-Control.",
+      "mechanics": [
+        "Shields recharge naturally and resist Energy weapons but cost Power; Armor resists Kinetics and needs no Power.",
+        "Afterburners are top-tier Auxiliary picks for speed, Evasion, and kiting; Hardening counters Disruptor/Missile bypass builds."
+      ],
+      "in_game_menu": "ship_designer",
+      "in_game_action": "Balance Armor, Shields, and Afterburners in Ship Designer based on enemy weapon types.",
+      "edges": [
+        {"to": "ship_designer", "type": "part_of", "label": "Defense & Aux slots in Ship Designer"},
+        {"to": "weapon_components", "type": "opposes", "label": "Counters specific enemy weapons"},
+        {"to": "space_warfare", "type": "affects", "label": "Determines fleet survivability"}
+      ]
+    },
+    {
+      "id": "mutations",
+      "title": "Mutations (Space Fauna)",
+      "category": "ships",
+      "aliases": ["mutations", "mutation", "bio-ships", "bio ships", "fauna mutations", "beastmasters", "space fauna ships"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Mutations",
+      "dlc": ["grand_archive"],
+      "summary": "Organic biological modules slotted onto cloned Space Fauna fleets (Tiyanki, Amoebas, Cutholoids, Crystalline Entities, Voidworms) in place of mechanical components.",
+      "mechanics": [
+        "Unlocked via Society biology technologies after capturing fauna in your Vivarium and building Beastports.",
+        "Defensive and utility Mutations provide organic armor, regeneration, speed, and specialized creature buffs."
+      ],
+      "in_game_menu": "ship_designer",
+      "in_game_action": "Customize cloned Space Fauna hulls with Mutations in Fleet Management (F9) → Ship Designer.",
+      "edges": [
+        {"to": "spaceborne_aliens", "type": "requires", "label": "Requires captured Space Fauna"},
+        {"to": "offensive_mutations", "type": "part_of", "label": "Paired with Offensive Mutations"},
+        {"to": "society_research", "type": "requires", "label": "Unlocked via Society biology techs"}
+      ]
+    },
+    {
+      "id": "offensive_mutations",
+      "title": "Offensive Mutations",
+      "category": "ships",
+      "aliases": ["offensive mutations", "offensive mutation", "fauna weapons", "bio weapons", "acidic mandibles", "flagella"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Offensive_mutations",
+      "dlc": ["grand_archive"],
+      "summary": "Weaponized organic Mutations for cloned Space Fauna fleets, granting biological analogs to strike craft, bypass beams, plasma, and ambush attacks.",
+      "mechanics": [
+        "Higher-tier Offensive Mutations scale with Society research rather than Engineering weapon trees.",
+        "Combine Offensive Mutations with creature growth stages (Juvenile → Mature → Elder) for formidable bio-fleets."
+      ],
+      "in_game_menu": "ship_designer",
+      "in_game_action": "Slot Offensive Mutations onto cloned fauna templates in Ship Designer.",
+      "edges": [
+        {"to": "mutations", "type": "part_of", "label": "Weapon branch of Fauna Mutations"},
+        {"to": "society_research", "type": "requires", "label": "Upgraded in Society research"},
+        {"to": "space_warfare", "type": "affects", "label": "Arms cloned Space Fauna fleets"}
+      ]
+    },
+    {
+      "id": "technology",
+      "title": "Technology",
+      "category": "technology",
+      "aliases": ["technology", "tech", "tech tree", "tech tiers", "tier gate", "research", "research alternatives", "dangerous technology", "rare tech"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Technology",
+      "dlc": [],
+      "summary": "A semi-random card-draw progression system across Physics, Society, and Engineering (Tiers 1–5 + Repeatables), gated by researching 6 techs per tier in each branch.",
+      "mechanics": [
+        "Researching 6 technologies of Tier N in a branch unlocks Tier N+1 cards in that same branch (avoiding unneeded filler techs keeps your draw deck lean).",
+        "Purple Rare techs have low draw weight; Red Dangerous techs (like Jump Drives or Sapient AI) carry late-game Crisis risks."
+      ],
+      "in_game_menu": "technology",
+      "in_game_action": "Open Technology (F4) — or Stellaris Guide's Tech Tree tab — to track tier gates and milestone paths.",
+      "edges": [
+        {"to": "physics_research", "type": "part_of", "label": "Physics research branch"},
+        {"to": "society_research", "type": "part_of", "label": "Society research branch"},
+        {"to": "engineering_research", "type": "part_of", "label": "Engineering research branch"},
+        {"to": "empire_size", "type": "driven_by", "label": "Costs scale with Empire Size"}
+      ]
+    },
+    {
+      "id": "physics_research",
+      "title": "Physics Research",
+      "category": "technology",
+      "aliases": ["physics", "physics research", "computing", "field manipulation", "particles"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Physics_research",
+      "dlc": [],
+      "summary": "The blue research branch covering Computing (Research Labs, Sensors, Combat Computers), Field Manipulation (Shields, Energy, Cloaking), and Particles (Reactors, Energy Weapons, FTL).",
+      "mechanics": [
+        "Key milestones: Upgraded Research Labs, Energy Grid/Nexus, Hyperdrives, Wormhole/Gateway/L-Gate travel, and Arc Emitters.",
+        "Physics has fewer filler techs than Engineering, so it reaches Tier 4–5 and Repeatables fastest."
+      ],
+      "in_game_menu": "technology",
+      "in_game_action": "Open Technology (F4) → Physics card slot to prioritize Labs, Shields, Reactors, and FTL.",
+      "edges": [
+        {"to": "technology", "type": "part_of", "label": "Blue Technology branch"},
+        {"to": "ftl", "type": "unlocks", "label": "Unlocks Hyperdrives, Wormholes & Jump Drives"},
+        {"to": "astral_rift", "type": "unlocks", "label": "Unlocks Rift Sphere exploration"}
+      ]
+    },
+    {
+      "id": "society_research",
+      "title": "Society Research",
+      "category": "technology",
+      "aliases": ["society", "society research", "biology", "military theory", "new worlds", "statecraft", "psionics", "archaeostudies"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Society_research",
+      "dlc": [],
+      "summary": "The green research branch governing Biology, Statecraft, Military Theory (Naval Capacity & Fleet Command Limit), New Worlds (Capitals & Terraforming), Psionics, and Space Fauna Mutations.",
+      "mechanics": [
+        "Key milestones: Colonial Centralization, Galactic Administration (3rd Civic), Naval Capacity / Fleet Command techs, Ascension Theory (8th Perk + Ambitions), and Willpower Ideological Projection.",
+        "Essential for Bio-Fleet / Fauna Mutation empires and Psionic/Genetic Ascensions."
+      ],
+      "in_game_menu": "technology",
+      "in_game_action": "Open Technology (F4) → Society slot for Capitals, Naval Cap, 3rd Civic, and Ascension Theory.",
+      "edges": [
+        {"to": "technology", "type": "part_of", "label": "Green Technology branch"},
+        {"to": "capital_buildings", "type": "unlocks", "label": "Unlocks Capital tiers & 3rd Civic"},
+        {"to": "ambition", "type": "unlocks", "label": "Ascension Theory unlocks Ambitions"},
+        {"to": "mutations", "type": "unlocks", "label": "Unlocks Bio-Fleet Mutations"}
+      ]
+    },
+    {
+      "id": "engineering_research",
+      "title": "Engineering Research",
+      "category": "technology",
+      "aliases": ["engineering", "engineering research", "industry", "materials", "propulsion", "voidcraft"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Engineering_research",
+      "dlc": [],
+      "summary": "The amber research branch controlling Industry (Robots, Minerals, Forges), Materials (Armor, Strategic Resources), Propulsion (Kinetics, Missiles, Thrusters), and Voidcraft (Ship Hulls, Starbases, Megastructures).",
+      "mechanics": [
+        "Most crowded tech deck in Stellaris — prioritize Ship Hulls (Destroyers → Cruisers → Battleships), Starbase tiers (Starhold → Star Fortress → Citadel), and Alloy/Mineral upgrades.",
+        "Battleships + Citadels + Zero Point Power (Physics) are the three prerequisites for Mega-Engineering."
+      ],
+      "in_game_menu": "technology",
+      "in_game_action": "Open Technology (F4) → Engineering slot to stay on track for Starbase tiers, Cruisers/Battleships, and Mega-Engineering.",
+      "edges": [
+        {"to": "technology", "type": "part_of", "label": "Amber Technology branch"},
+        {"to": "ship", "type": "unlocks", "label": "Unlocks Cruiser, Battleship & Titan hulls"},
+        {"to": "starbase", "type": "unlocks", "label": "Unlocks Starhold, Fortress & Citadel"},
+        {"to": "megastructures", "type": "unlocks", "label": "Mega-Engineering unlocks Megastructures"}
+      ]
+    },
+    {
+      "id": "diplomacy",
+      "title": "Diplomacy",
+      "category": "diplomacy",
+      "aliases": ["diplomacy", "treaties", "treaty", "non-aggression pact", "defensive pact", "migration treaty", "commercial pact", "research agreement", "trust"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Diplomacy",
+      "dlc": [],
+      "summary": "Bilateral treaties, Trust-building, Embassies, and diplomatic stances between empires (Pacts cost Monthly Influence unless waived by Diplomacy traditions).",
+      "mechanics": [
+        "Assign Envoys to Improve Relations and establish an Embassy to build Trust and unlock Defensive Pacts, Migration Treaties, or Federations.",
+        "Migration Treaties and Federations actively increase Xenophile Ethics Attraction (countering rising Xenophobia)."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Open Contacts (F10) and click any empire to assign Envoys, sign Pacts, or manage Trust.",
+      "edges": [
+        {"to": "relations", "type": "affects", "label": "Builds Opinion & Trust"},
+        {"to": "federations", "type": "unlocks", "label": "High Trust enables Federations"},
+        {"to": "xenophobe", "type": "opposes", "label": "Pacts counter Xenophobe attraction"},
+        {"to": "contracts", "type": "part_of", "label": "Formalized via Diplomatic Contracts"}
+      ]
+    },
+    {
+      "id": "relations",
+      "title": "Relations (Opinion & Trust)",
+      "category": "diplomacy",
+      "aliases": ["relations", "opinion", "trust", "attitude", "rivalry", "border friction", "threat", "envoy"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Relations",
+      "dlc": [],
+      "summary": "How another empire views you, combining Opinion (ethics match, border friction, treaties, envoys) and Trust (slowly accumulated via active pacts).",
+      "mechanics": [
+        "Hostile Opinion plus Border Friction often precedes a Rival declaration or war — assign an Envoy early or fortify chokepoints.",
+        "Trust raises both Opinion and diplomatic acceptance for Federations or peaceful Subjugation."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Open Contacts (F10) and hover an empire's Opinion number to inspect exact modifiers.",
+      "edges": [
+        {"to": "diplomacy", "type": "driven_by", "label": "Improved by Envoys & Treaties"},
+        {"to": "ai_personalities", "type": "driven_by", "label": "Shaped by AI Personality & Ethics"},
+        {"to": "warfare", "type": "affects", "label": "Hostile relations can escalate to War"}
+      ]
+    },
+    {
+      "id": "galactic_community",
+      "title": "Galactic Community",
+      "category": "diplomacy",
+      "aliases": ["galactic community", "galactic council", "diplomatic weight", "custodian", "galactic imperium", "resolutions", "senate", "breach of galactic law"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Galactic_community",
+      "dlc": [],
+      "summary": "The galaxy-wide Senate where empires vote on Resolutions using Diplomatic Weight, form the Galactic Council, and appoint a Custodian or Galactic Emperor.",
+      "mechanics": [
+        "Diplomatic Weight comes from Fleet Power, Pops, Tech, and Economy — Supremacist stance and Fleet buildup are the fastest levers.",
+        "Avoid falling 'In Breach of Galactic Law' unless you can handle Sanctions, or leave the Community if a hostile resolution passes."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Click the Galactic Community button in the top-right HUD to vote on Resolutions and assign Delegates.",
+      "edges": [
+        {"to": "official_traits", "type": "driven_by", "label": "Delegates amplify Diplomatic Weight"},
+        {"to": "diplomacy", "type": "part_of", "label": "Multilateral Diplomacy arena"},
+        {"to": "crisis", "type": "affects", "label": "Custodian unites galaxy against Crises"}
+      ]
+    },
+    {
+      "id": "federations",
+      "title": "Federations",
+      "category": "diplomacy",
+      "aliases": ["federation", "federations", "galactic union", "trade league", "research cooperative", "martial alliance", "hegemony", "holy covenant", "federation fleet"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Federations",
+      "dlc": ["federations"],
+      "summary": "Multi-empire alliances (Galactic Union, Trade League, Research Cooperative, Martial Alliance, Hegemony, Holy Covenant) that level up Cohesion for shared buffs and a zero-upkeep Federation Fleet.",
+      "mechanics": [
+        "Requires The Federation tradition (Diplomacy tree) to found; assigning Envoys keeps Cohesion positive so XP grows to Level 5.",
+        "Trade Leagues unlock the best Trade Policy in the game; Martial Alliances and Research Cooperatives scale fleets or tech rapidly."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Click the Federation icon in the bottom-right HUD to manage Laws, Cohesion, and the Federation Fleet.",
+      "edges": [
+        {"to": "diplomacy", "type": "requires", "label": "Requires Diplomacy tree & high Relations"},
+        {"to": "trade", "type": "affects", "label": "Trade League upgrades Trade conversion"},
+        {"to": "space_warfare", "type": "affects", "label": "Builds a free-upkeep Federation Fleet"}
+      ]
+    },
+    {
+      "id": "subject_empires",
+      "title": "Subject Empires (Vassals)",
+      "category": "diplomacy",
+      "aliases": ["subject", "subjects", "subject empires", "vassal", "vassals", "overlord", "tributary", "bulwark", "scholarium", "prospectorium", "loyalty", "divided patronage"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Subject_empires",
+      "dlc": [],
+      "summary": "Subordinate empires bound to an Overlord by a customizable Subject Agreement (Vassal, Tributary, Protectorate, or Overlord specialists: Bulwark, Scholarium, Prospectorium).",
+      "mechanics": [
+        "Monitor Subject Loyalty — too many subjects trigger Divided Patronage penalties; positive Loyalty unlocks specialist level-ups and prevents independence wars.",
+        "Negotiate resource taxes, war joining, and Holding slots in the Subject Agreement screen."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Open Contacts (F10) → Agreements to adjust Subject taxes, Holdings, and Loyalty.",
+      "edges": [
+        {"to": "contracts", "type": "requires", "label": "Defined by Subject Agreement terms"},
+        {"to": "holdings", "type": "unlocks", "label": "Allows Overlord Holdings on subject worlds"},
+        {"to": "resources", "type": "affects", "label": "Transfers Basic, Alloy, or Research taxes"}
+      ]
+    },
+    {
+      "id": "intelligence",
+      "title": "Intelligence & Espionage",
+      "category": "diplomacy",
+      "aliases": ["intelligence", "intel", "espionage", "spy network", "infiltration", "operations", "assets", "cloaking", "codebreaking", "encryption"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Intelligence",
+      "dlc": ["nemesis"],
+      "summary": "Information visibility (0–100 Intel) over another empire's borders, economy, fleet designs, and diplomacy — built via Trust, Diplomatic Pacts, Sentry Arrays, or Spy Networks.",
+      "mechanics": [
+        "Intel milestones: 30 reveals relative Fleet/Econ/Tech, 60 reveals ship components (letting you hard-counter loadouts!), 80+ reveals fleet positions.",
+        "Assign Envoys to Build Spy Network and run Gather Information, Acquire Asset, or Steal Technology operations (plus Faith Conversion under Force of Will in 4.6)."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Open Contacts (F10) → Espionage tab on a rival to build a Spy Network and raise Intel.",
+      "edges": [
+        {"to": "ship_designer", "type": "affects", "label": "60+ Intel reveals enemy ship loadouts"},
+        {"to": "relations", "type": "driven_by", "label": "Trust & Pacts raise passive Intel"},
+        {"to": "ideology", "type": "affects", "label": "Force of Will adds Ideology Espionage"}
+      ]
+    },
+    {
+      "id": "contracts",
+      "title": "Contracts & Agreements",
+      "category": "diplomacy",
+      "aliases": ["contracts", "contract", "agreement", "agreements", "subject agreement", "trade deal", "diplomatic pact"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Contracts",
+      "dlc": [],
+      "summary": "Formalized diplomatic accords including bilateral Trade Deals, Diplomatic Pacts, Mercenary contracts, and customizable Overlord–Subject Agreements.",
+      "mechanics": [
+        "Active agreements cost Monthly Influence (unless reduced) and build Mutual Trust over time.",
+        "Subject Agreements can be renegotiated every 5 years using Influence; overly harsh terms push Loyalty negative."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Review active Contracts and Subject Agreements in Contacts (F10) → Agreements.",
+      "edges": [
+        {"to": "diplomacy", "type": "part_of", "label": "Formal Diplomatic agreements"},
+        {"to": "subject_empires", "type": "affects", "label": "Governs Subject taxes & Loyalty"},
+        {"to": "holdings", "type": "affects", "label": "Sets allowed Overlord Holding count"}
+      ]
+    },
+    {
+      "id": "ai_personalities",
+      "title": "AI Personalities",
+      "category": "diplomacy",
+      "aliases": ["ai personality", "ai personalities", "federation builders", "hegemonic imperialists", "evangelizing zealots", "democratic crusaders", "fanatic purifiers", "determined exterminators"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/AI_personalities",
+      "dlc": [],
+      "summary": "Behavioral archetypes assigned to AI empires based on their Ethics, Authority, and Civics that dictate aggressiveness, Federation willingness, and rival targeting.",
+      "mechanics": [
+        "Federation Builders and Erudite Explorers seek peaceful treaties; Hegemonic Imperialists, Honorbound Warriors, and Genocidals expand aggressively.",
+        "An AI's personality is revealed once you reach sufficient Intel (≥10) after First Contact."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Check each contacted empire's Personality label in Contacts (F10) or Stellaris Guide's Empires tab.",
+      "edges": [
+        {"to": "ethics", "type": "driven_by", "label": "Determined by AI Ethics & Civics"},
+        {"to": "relations", "type": "affects", "label": "Dictates Diplomacy & War aggressiveness"},
+        {"to": "intelligence", "type": "requires", "label": "Revealed at ≥10 Intel"}
+      ]
+    },
+    {
+      "id": "warfare",
+      "title": "Warfare",
+      "category": "warfare",
+      "aliases": ["warfare", "war", "casus belli", "wargoal", "war exhaustion", "claims", "status quo", "total war"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Warfare",
+      "dlc": [],
+      "summary": "Interstellar conflicts governed by Claims, Casus Belli, War Goals, Occupation, and War Exhaustion (0–100%).",
+      "mechanics": [
+        "To keep conquered systems in a standard Conquest war, you must place Claims (spending Influence) AND occupy both the Starbase and every colonized planet in those systems.",
+        "Hitting 100% War Exhaustion allows the enemy to force a Status Quo peace 24 months later — you keep any fully occupied Claimed systems."
+      ],
+      "in_game_menu": "claims",
+      "in_game_action": "Place Claims via Left Sidebar → Claims before declaring war, and monitor active War Exhaustion in the bottom-right war icon.",
+      "edges": [
+        {"to": "space_warfare", "type": "part_of", "label": "Fleet combat secures systems"},
+        {"to": "land_warfare", "type": "part_of", "label": "Armies occupy colonized planets"},
+        {"to": "militarist", "type": "driven_by", "label": "Militarist lowers Claim costs & buffs Fire Rate"}
+      ]
+    },
+    {
+      "id": "space_warfare",
+      "title": "Space Warfare",
+      "category": "warfare",
+      "aliases": ["space warfare", "fleet combat", "naval combat", "tracking", "evasion", "disengagement", "emergency ftl"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Space_warfare",
+      "dlc": [],
+      "summary": "Fleet-to-fleet and fleet-to-starbase battles decided by Weapon counters, Tracking vs Evasion, Combat Computer range, and Ship Disengagement.",
+      "mechanics": [
+        "Small weapons have high Tracking to hit high-Evasion Corvettes; X-slot and L-slot weapons excel against Cruisers, Battleships, and Starbases.",
+        "Friendly space + Hit and Run war doctrine increase Disengagement chance, saving Alloys when a battle goes badly."
+      ],
+      "in_game_menu": "fleet_manager",
+      "in_game_action": "Review post-battle combat logs to see enemy Armor/Shield damage split and refit via Ship Designer.",
+      "edges": [
+        {"to": "warfare", "type": "part_of", "label": "Naval arm of Warfare"},
+        {"to": "weapon_components", "type": "driven_by", "label": "Weapon counters dictate efficiency"},
+        {"to": "utility_components", "type": "driven_by", "label": "Armor/Shield/Evasion drive survival"},
+        {"to": "commander_traits", "type": "driven_by", "label": "Admirals boost Fire Rate & Disengagement"}
+      ]
+    },
+    {
+      "id": "land_warfare",
+      "title": "Land Warfare",
+      "category": "warfare",
+      "aliases": ["land warfare", "ground combat", "armies", "assault army", "defense army", "orbital bombardment", "collateral damage", "invasion"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Land_warfare",
+      "dlc": [],
+      "summary": "Planetary invasions using Transport Fleets (Assault Armies) and Orbital Bombardment to overcome Defense Armies and occupy enemy worlds.",
+      "mechanics": [
+        "Bombarding a fortified world reduces Garrison strength and Devastation before landing armies; set Transport Fleets to Aggressive stance to auto-follow and invade weaker planets.",
+        "Strongholds/Fortresses spawn Defense Armies and FTL Inhibitors that block enemy fleets from advancing past a chokepoint until conquered."
+      ],
+      "in_game_menu": "planet_surface",
+      "in_game_action": "Recruit Assault Armies from a colony's Armies tab (or Starbase Army Builder) and assign a General Commander.",
+      "edges": [
+        {"to": "warfare", "type": "part_of", "label": "Required to occupy colonized systems"},
+        {"to": "commander_traits", "type": "driven_by", "label": "Generals boost Army damage & morale"},
+        {"to": "common_buildings", "type": "countered_by", "label": "Fortresses spawn Defense Armies"}
+      ]
+    },
+    {
+      "id": "starbase",
+      "title": "Starbase",
+      "category": "warfare",
+      "aliases": ["starbase", "starbases", "starport", "starhold", "starfortress", "citadel", "anchorage", "bastion", "shipyard", "starbase capacity", "defense platform", "deep space citadel"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Starbase",
+      "dlc": [],
+      "summary": "Upgradable system command stations (Outpost → Starport → Starhold → Star Fortress → Citadel) serving as Shipyards, Naval Capacity Anchorages, Resource Hubs, or Chokepoint Bastions.",
+      "mechanics": [
+        "Every upgraded Starbase above Outpost counts toward Starbase Capacity — going over cap increases ALL starbase upkeep by +25% per excess station!",
+        "Dedicate interior Starbases to 6× Anchorages + Naval Logistics Office for Naval Capacity, and border chokepoints to Bastions with Hangar/Missile bays and Defense Platforms."
+      ],
+      "in_game_menu": "starbases",
+      "in_game_action": "Open Outliner → Starbases to specialize Shipyards, Anchorages, and border Bastions within capacity.",
+      "edges": [
+        {"to": "engineering_research", "type": "requires", "label": "Tiers unlocked via Engineering techs"},
+        {"to": "ship", "type": "unlocks", "label": "Shipyards build ships; Anchorages add Naval Cap"},
+        {"to": "warfare", "type": "affects", "label": "Bastions anchor chokepoint defense"}
+      ]
+    },
+    {
+      "id": "crisis",
+      "title": "Crisis",
+      "category": "warfare",
+      "aliases": ["crisis", "crises", "endgame crisis", "midgame crisis", "prethoryn", "scourge", "unbidden", "contingency", "cetana", "synth queen", "voidworm plague", "defender of the galaxy"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Crisis",
+      "dlc": [],
+      "summary": "Galaxy-threatening mid-game (Great Khan, Gray Tempest, Voidworm Plague) and endgame catastrophes (Prethoryn Scourge, Extradimensional Invaders, Contingency, Cetana) — plus Player Crisis paths.",
+      "mechanics": [
+        "Hard-counter each Endgame Crisis: Prethoryn (Armor/Point-Defense + Energy/Plasma), Unbidden (Shields + Kinetics/Missiles/Arc Emitters), Contingency (Shields + Shield/Armor Bypass), Cetana (Bypass/Torpedoes + fast situation progress).",
+        "Player Crisis paths include Galactic Nemesis (Aetherophasic Engine), Cosmogenesis (Synaptic Lathe / Horizon Needle), Behemoth Fury, and Force of Will (4.6 Willpower)."
+      ],
+      "in_game_menu": "situation_log",
+      "in_game_action": "Track active Crisis objectives in Situation Log (F1) and refit fleets in Ship Designer to hard-counter them.",
+      "edges": [
+        {"to": "ship_designer", "type": "countered_by", "label": "Hard-countered via Ship Designer loadouts"},
+        {"to": "galactic_community", "type": "countered_by", "label": "Custodian unites galaxy response"},
+        {"to": "ascension_perks", "type": "leads_to", "label": "Defender of Galaxy (+50%) or Player Crisis"},
+        {"to": "marauders", "type": "driven_by", "label": "Great Khan rises from Marauders"}
+      ]
+    },
+    {
+      "id": "events",
+      "title": "Events",
+      "category": "others",
+      "aliases": ["event", "events", "event chain", "narrative event", "horizon signal", "colony event"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Events",
+      "dlc": [],
+      "summary": "Scripted narrative decisions triggered by Anomalies, Colonies, Origins, Diplomacy, and Crisis timelines that alter modifiers, resources, pops, or galactic history.",
+      "mechanics": [
+        "Event choices often depend on your empire's Ethics or Civics, unlocking unique rewards or avoiding penalties.",
+        "Timed event chains appear in the Situation Log — check deadlines before they expire."
+      ],
+      "in_game_menu": "situation_log",
+      "in_game_action": "Open Situation Log (F1) to track active timed Event chains and Special Projects.",
+      "edges": [
+        {"to": "anomaly", "type": "driven_by", "label": "Triggered by Anomalies & Surveys"},
+        {"to": "situations", "type": "affects", "label": "Fires during Situation stages"},
+        {"to": "planet_modifiers", "type": "affects", "label": "Applies permanent Colony Modifiers"}
+      ]
+    },
+    {
+      "id": "the_shroud",
+      "title": "The Shroud",
+      "category": "others",
+      "aliases": ["the shroud", "shroud", "psionics", "psionic", "covenant", "whisperers", "composer of strands", "instrument of desire", "eater of worlds", "end of the cycle", "zro"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/The_Shroud",
+      "dlc": ["utopia"],
+      "summary": "A parallel psychic realm accessed by Psionically Ascended empires every 5 years for powerful boons, Psionic ship components, Avatars, and Patrons/Covenants.",
+      "mechanics": [
+        "Requires Psionic Ascension (Mind over Matter + Psionics tradition tree) and uses Zro/Energy to breach.",
+        "Forming a Covenant with a Shroud Patron grants massive empire bonuses alongside thematic drawbacks (beware End of the Cycle!)."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Open Contacts (F10) → The Shroud once Psionically Ascended to enter the Shroud when cooldown is ready.",
+      "edges": [
+        {"to": "ascension_perks", "type": "requires", "label": "Requires Psionic Ascension"},
+        {"to": "spiritualist", "type": "driven_by", "label": "Strong affinity with Spiritualist"},
+        {"to": "enclaves", "type": "affects", "label": "Shroudwalkers grant Shroud insights"}
+      ]
+    },
+    {
+      "id": "preset_empires",
+      "title": "Preset Empires",
+      "category": "others",
+      "aliases": ["preset empires", "preset empire", "united nations of earth", "une", "commonwealth of man", "com", "earth custodianship"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Preset_empires",
+      "dlc": [],
+      "summary": "Pre-built showcase empires shipped with Stellaris — such as United Nations of Earth (Fanatic Egalitarian + Xenophile) and Commonwealth of Man (Fanatic Militarist + Xenophobe).",
+      "mechanics": [
+        "Great templates for learning specific playstyles (diplomatic federation with UNE, conquest with CoM, corporate trade with Chinorr).",
+        "Some presets like UNE and Commonwealth of Man share linked narrative events if both spawn."
+      ],
+      "in_game_menu": "government",
+      "in_game_action": "Select or edit any Preset Empire on the New Game screen, or inspect yours in Government (F2).",
+      "edges": [
+        {"to": "empire", "type": "part_of", "label": "Ready-to-play Empire templates"},
+        {"to": "ethics", "type": "affects", "label": "Demonstrates balanced Ethic builds"}
+      ]
+    },
+    {
+      "id": "ai_players",
+      "title": "AI Players",
+      "category": "others",
+      "aliases": ["ai players", "ai player", "difficulty", "grand admiral", "scaling difficulty", "advanced ai starts"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/AI_players",
+      "dlc": [],
+      "summary": "Computer-controlled empires governed by Difficulty bonuses, Scaling settings, and their assigned AI Personality.",
+      "mechanics": [
+        "Higher difficulties (Commodore through Grand Admiral) grant AI empires resource, naval capacity, and stability bonuses; Scaling Difficulty ramps those bonuses gradually toward mid/endgame.",
+        "Unlike players, AI behavior weights diplomacy and war declarations directly from Relative Power and AI Personality."
+      ],
+      "in_game_menu": "contacts",
+      "in_game_action": "Compare relative power and AI attitudes in Contacts (F10) or Stellaris Guide's Empires tab.",
+      "edges": [
+        {"to": "ai_personalities", "type": "driven_by", "label": "Behavior driven by AI Personality"},
+        {"to": "relations", "type": "affects", "label": "Evaluates treaties & war targets"}
+      ]
+    },
+    {
+      "id": "stat_modifiers",
+      "title": "Stat Modifiers",
+      "category": "others",
+      "aliases": ["stat modifiers", "modifiers", "additive stacking", "multiplicative", "empire modifiers", "modifier"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Stat_modifiers",
+      "dlc": [],
+      "summary": "Percentage and flat bonuses from Technologies, Traditions, Ethics, Traits, Stability, Edicts, and Relics that stack — almost always additively — on base production or costs.",
+      "mechanics": [
+        "Most percentage bonuses (e.g., +20% Mining from tech + 25% from Designation + 15% from Stability) add together before multiplying base job output.",
+        "Cost-reduction modifiers (like Ship Upkeep or Empire Size reduction) have diminishing-bypass caps (usually capped at -90% minimum cost)."
+      ],
+      "in_game_menu": "government",
+      "in_game_action": "Check active empire-wide timers and bonuses in Government (F2) → Empire Modifiers.",
+      "edges": [
+        {"to": "resources", "type": "affects", "label": "Multiplies base Job & Station output"},
+        {"to": "collection", "type": "driven_by", "label": "Specimens & Relics grant empire modifiers"}
+      ]
+    },
+    {
+      "id": "console_commands",
+      "title": "Console Commands",
+      "category": "others",
+      "aliases": ["console commands", "console", "cheats", "debugtooltip", "observe", "ironman"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Console_commands",
+      "dlc": [],
+      "summary": "Developer and testing commands accessible via the tilde (`~`) key in non-Ironman single-player games (disabled in Ironman and Multiplayer).",
+      "mechanics": [
+        "Useful for testing builds or debugging mods (e.g., `debugtooltip` reveals internal IDs and event flags).",
+        "Ironman mode disables the console to preserve achievement eligibility."
+      ],
+      "in_game_menu": null,
+      "in_game_action": "Press `~` (tilde) in a non-Ironman single-player save to open the command console.",
+      "edges": [
+        {"to": "events", "type": "affects", "label": "Can inspect or test Event IDs"},
+        {"to": "easter_eggs", "type": "affects", "label": "Can reveal hidden Easter egg flags"}
+      ]
+    },
+    {
+      "id": "easter_eggs",
+      "title": "Easter Eggs",
+      "category": "others",
+      "aliases": ["easter eggs", "easter egg", "covfefe", "sol iii", "teapot", "blorg", "bubbles", "jeff"],
+      "wiki_url": "https://stellaris.paradoxwikis.com/Easter_eggs",
+      "dlc": [],
+      "summary": "Hidden sci-fi references, humorous system names, and rare events scattered throughout Stellaris (such as Bubbles the Space Amoeba, the Blorg, Russell's Teapot, and Sol variations).",
+      "mechanics": [
+        "Many Easter eggs trigger through rare Anomalies or unique system spawns at galaxy generation.",
+        "Keep Bubbles safe — the Galactic Community even has a resolution reaction if anything harms the beloved Space Amoeba!"
+      ],
+      "in_game_menu": "discoveries",
+      "in_game_action": "Explore Anomalies and Unique Systems across the galaxy to uncover rare sci-fi Easter eggs.",
+      "edges": [
+        {"to": "unique_systems", "type": "driven_by", "label": "Often hidden in Unique Systems"},
+        {"to": "events", "type": "part_of", "label": "Triggered via rare flavor Events"}
+      ]
+    }
+  ]
+}

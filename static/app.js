@@ -50,7 +50,8 @@ const viewCopy = {
   ideology: ['Ideology & Willpower', 'Build your Ethic doctrine, draft Tenets, configure Galactic Hall Chambers, and track Force of Will.'],
   empires: ['Known empires', 'Compare your position and what your intelligence actually reveals.'],
   tech: ['Your research path', 'Compare visible choices with the bottleneck in your empire.'],
-  ships: ['Your fleet', 'See your saved fleets, compare designs, and plan the next build.']
+  ships: ['Your fleet', 'See your saved fleets, compare designs, and plan the next build.'],
+  codex: ['Stellaris Wiki & Concept Graph', 'Explore all 13 official Stellaris Wiki concept categories and see how game systems connect.']
 };
 const quickQuestions = {
   main: ["What's my economy looking like?", 'Am I on track for this year?', 'Who should I be worried about?', 'Should I attack the fallen empire?'],
@@ -58,7 +59,8 @@ const quickQuestions = {
   ideology: ['How do Ideologies and Galactic Halls work?', 'How do I unlock Absolute Ethics?', 'What drives Ideological Reach and Momentum?', 'How does Force of Will work?'],
   empires: ['Who should I be worried about?', 'Why is my vassal loyalty dropping?', 'How does my fleet compare?'],
   tech: ['What technology should I choose next?', 'Which branch needs attention?', 'How can I increase research output?', 'What are the Dangerous Technology risks?'],
-  ships: ['What armor or shield configuration should I build on my ships?', 'How to increase naval capacity?', 'How to increase starbase capacity?', 'What ships should I build now?']
+  ships: ['What armor or shield configuration should I build on my ships?', 'How to increase naval capacity?', 'How to increase starbase capacity?', 'What ships should I build now?'],
+  codex: ['What is xenophobia?', 'What is the Shroud?', 'What are Holdings?', 'What is the L-Cluster?']
 };
 
 function dynamicQuickQuestions(snapshot, advice, view) {
@@ -813,6 +815,7 @@ function render(data, force = false) {
     if ($('tech-roadmap-panel')) $('tech-roadmap-panel').hidden = true;
     if (typeof renderIdeology === 'function') renderIdeology(null);
     else if ($('tab-ideology')) $('tab-ideology').hidden = true;
+    if (typeof renderCodex === 'function') renderCodex(null);
     if (activeView === 'ideology') setView('main');
     showNotice(data.error || 'Start Stellaris or choose the correct save folder in Settings.');
     return;
@@ -853,7 +856,9 @@ function render(data, force = false) {
   } setText('game-date', `${snapshot.date} · ${snapshot.version}`);
   renderIndicators(snapshot); renderHealth(snapshot); renderMain(snapshot, data.advice || {});
   renderPlanets(snapshot); if (typeof renderIdeology === 'function') renderIdeology(snapshot);
-  renderEmpiresView(snapshot); renderTech(snapshot); renderShips(snapshot); renderQuickActions();
+  renderEmpiresView(snapshot); renderTech(snapshot); renderShips(snapshot);
+  if (typeof renderCodex === 'function') renderCodex(snapshot);
+  renderQuickActions();
 }
 
 async function fetchState() {
@@ -864,7 +869,7 @@ async function fetchState() {
   catch (error) { showNotice(`The local guide is not responding: ${error.message}`); }
 }
 
-function setView(view) {
+function setView(view, options = null) {
   if (view === 'ideology' && !state?.snapshot?.ideology_guide?.enabled) view = 'main';
   if (!viewCopy[view]) view = 'main';
   activeView = view;
@@ -872,12 +877,42 @@ function setView(view) {
   document.querySelectorAll('.tab').forEach(tab => tab.classList.toggle('active', tab.dataset.view === view));
   document.querySelectorAll('.view').forEach(panel => panel.classList.toggle('active', panel.id === `view-${view}`));
   setText('page-title', viewCopy[view][0]); setText('page-subtitle', viewCopy[view][1]);
+  if (view === 'codex' && !options?.skipCodexRender && typeof renderCodex === 'function') {
+    renderCodex(state?.snapshot || null, {force: true});
+  }
   renderQuickActions();
 }
 window.StellarisSetView = setView;
 
 function appendInlineText(parent, text) {
   const str = String(text ?? '');
+  const urlRe = /(https:\/\/stellaris\.paradoxwikis\.com\/[^\x00-\x20\x7f<>"'`\\]+)/g;
+  const appendSafeText = segment => {
+    urlRe.lastIndex = 0;
+    let last = 0;
+    let match;
+    while ((match = urlRe.exec(segment)) !== null) {
+      if (match.index > last) parent.appendChild(document.createTextNode(segment.slice(last, match.index)));
+      const rawUrl = match[1].replace(/[.,;!?)]+$/, '');
+      const trailing = match[1].slice(rawUrl.length);
+      const ok = rawUrl.length > 'https://stellaris.paradoxwikis.com/'.length &&
+        rawUrl.length <= 240 && !/[\x00-\x20\x7f<>"'`\\]/.test(rawUrl);
+      if (ok) {
+        const a = document.createElement('a');
+        a.className = 'msg-wiki-url';
+        a.href = rawUrl;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = rawUrl;
+        parent.appendChild(a);
+      } else {
+        parent.appendChild(document.createTextNode(rawUrl));
+      }
+      if (trailing) parent.appendChild(document.createTextNode(trailing));
+      last = match.index + match[1].length;
+    }
+    if (last < segment.length) parent.appendChild(document.createTextNode(segment.slice(last)));
+  };
   const parts = str.split(/(\*\*[^*]+\*\*)/g);
   parts.forEach(part => {
     if (!part) return;
@@ -886,7 +921,7 @@ function appendInlineText(parent, text) {
       strong.textContent = part.slice(2, -2);
       parent.appendChild(strong);
     } else {
-      parent.appendChild(document.createTextNode(part));
+      appendSafeText(part);
     }
   });
 }
@@ -943,10 +978,39 @@ function renderFormattedMessage(container, text, type) {
   });
 }
 
-function addMessage(text, type) {
+function addMessage(text, type, meta = null) {
   const div = document.createElement('div');
   div.className = `message ${type}`;
   renderFormattedMessage(div, text, type);
+  const concept = type === 'assistant' ? meta?.wiki_concept : null;
+  if (concept && typeof concept.id === 'string' && concept.id) {
+    const actions = document.createElement('div');
+    actions.className = 'msg-actions';
+    const graphBtn = document.createElement('button');
+    graphBtn.type = 'button';
+    graphBtn.className = 'msg-graph-btn';
+    graphBtn.dataset.codexJump = concept.id;
+    graphBtn.textContent = `Explore ${concept.title || 'concept'} in Graph ↗`;
+    actions.appendChild(graphBtn);
+    const wikiUrl = concept.wiki_url;
+    const urlSafe = window.StellarisCodex?.isSafeWikiUrl
+      ? window.StellarisCodex.isSafeWikiUrl(wikiUrl)
+      : (typeof wikiUrl === 'string' &&
+         wikiUrl.startsWith('https://stellaris.paradoxwikis.com/') &&
+         wikiUrl.length > 'https://stellaris.paradoxwikis.com/'.length &&
+         wikiUrl.length <= 240 &&
+         !/[\x00-\x20\x7f<>"'`\\]/.test(wikiUrl));
+    if (urlSafe) {
+      const link = document.createElement('a');
+      link.className = 'msg-wiki-btn';
+      link.href = wikiUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Stellaris Wiki ↗';
+      actions.appendChild(link);
+    }
+    div.appendChild(actions);
+  }
   $('chat-log').appendChild(div);
   $('chat-log').scrollTop = $('chat-log').scrollHeight;
   return div;
@@ -1120,9 +1184,9 @@ function useScreenshotRegion(fullImage = false) {
   $('question').focus();
 }
 
-async function sendQuestion() {
-  const image = attachedImage;
-  let question = $('question').value.trim();
+async function sendQuestion(explicitText = null, {ignoreAttachment = false} = {}) {
+  const image = ignoreAttachment ? null : attachedImage;
+  let question = explicitText != null ? String(explicitText).trim() : $('question').value.trim();
   if (!question && !image) return;
   if (!question) question = 'What is shown in this screenshot, and what should I do next?';
   if (image && (state?.config?.provider === 'off' || !state?.config?.model)) {
@@ -1130,19 +1194,21 @@ async function sendQuestion() {
     return;
   }
   addMessage(`${question}${image ? '\n▣ Selected screenshot attached' : ''}`, 'user');
-  $('question').value = ''; updateCommandMenu();
+  if (explicitText == null) { $('question').value = ''; updateCommandMenu(); }
   const thinking = addMessage(`${providerName(state?.config?.provider)} is thinking…`, 'thinking');
   $('send-btn').disabled = true; $('capture-btn').disabled = true;
   try {
     const result = await post('/api/ask', {question, context:activeView, image});
-    thinking.remove(); addMessage(result.answer, 'assistant'); setText('provider-label', result.source);
+    const wikiConcept = result.wiki_concept || (window.StellarisMatchWikiConcept ? window.StellarisMatchWikiConcept(question) : null);
+    thinking.remove(); addMessage(result.answer, 'assistant', {wiki_concept: wikiConcept}); setText('provider-label', result.source);
     if (result.history) renderQuestionHistory(result.history);
     if (result.warning) addMessage(`AI provider issue: ${result.warning}`, 'warning');
-    if (!image || result.image_analyzed) { attachedImage = null; renderAttachment(); }
-    else $('question').value = question;
-  } catch (error) { thinking.remove(); addMessage(error.message, 'warning'); $('question').value = question; }
-  finally { $('send-btn').disabled = false; $('capture-btn').disabled = false; $('question').focus(); }
+    if (image && result.image_analyzed) { attachedImage = null; renderAttachment(); }
+    else if (image && !result.image_analyzed && explicitText == null) $('question').value = question;
+  } catch (error) { thinking.remove(); addMessage(error.message, 'warning'); if (explicitText == null) $('question').value = question; }
+  finally { $('send-btn').disabled = false; $('capture-btn').disabled = false; if (explicitText == null) $('question').focus(); }
 }
+window.StellarisAskText = text => sendQuestion(text, {ignoreAttachment: true});
 
 function updateCommandMenu() {
   const value = $('question').value;
@@ -1216,6 +1282,13 @@ async function openTechRouteTarget(target) {
   }
 }
 document.addEventListener('click', async event => {
+  const codexBtn = event.target.closest('[data-codex-jump]');
+  if (codexBtn) {
+    if (typeof window.StellarisOpenCodex === 'function') {
+      await window.StellarisOpenCodex(codexBtn.dataset.codexJump);
+    }
+    return;
+  }
   const routeBtn = event.target.closest('[data-tech-route]');
   if (routeBtn) {
     await openTechRouteTarget(routeBtn.dataset.techRoute);

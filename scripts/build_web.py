@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from stellaris_guide.web_bridge import generate_static_demo_bundle
+from stellaris_guide.web_bridge import generate_static_demo_bundle, web_wiki_graph
 
 STATIC_DIR = ROOT / "static"
 PKG_DIR = ROOT / "stellaris_guide"
@@ -45,6 +45,8 @@ WEB_PYTHON_FILES = (
     "tech_paths.json",
     "willpower_ideology.py",
     "willpower_ideology.json",
+    "wiki_knowledge.py",
+    "wiki_knowledge_graph.json",
     "tech_graph.json",
     "web_bridge.py",
 )
@@ -118,10 +120,14 @@ def build_web(output_dir: Path = OUT_DIR) -> Path:
             raise FileNotFoundError(f"Missing required web Python file: {src}")
         shutil.copy2(src, py_out / name)
 
-    # Precompute instant demo snapshots for <100ms first paint.
+    # Precompute instant demo snapshots and resolved Wiki Knowledge Graph (with ui_path/hotkey).
     bundle = generate_static_demo_bundle()
     (output_dir / "demo-snapshots.json").write_text(
         json.dumps(bundle, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    (output_dir / "wiki-graph.json").write_text(
+        json.dumps(web_wiki_graph(), ensure_ascii=False),
         encoding="utf-8",
     )
 
